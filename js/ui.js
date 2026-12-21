@@ -32,38 +32,24 @@ window.GENIACARE_UI = (function () {
   function renderLogo(containerEl, logoUrl, compact, subtitleText) {
     if (!containerEl) return;
     const cleanUrl = (logoUrl || '').trim();
-    const size = compact ? 'h-9 w-9' : 'h-12 w-12';
-    const titleSize = compact ? 'text-lg' : 'text-2xl';
-    const subtitle = subtitleText || 'CONTROL · CALIDAD · AMBIENTE';
+    const imgSrc = cleanUrl || './assets/brand/db-gestion-logo-horizontal.svg';
+    const imgCls = compact ? 'h-10 sm:h-11 w-auto object-contain' : 'h-14 w-auto object-contain';
 
-    const fallbackHtml = `
-      <div class="flex items-center gap-2.5">
-        <div class="${size} flex items-center justify-center shrink-0">
-          <svg viewBox="0 0 64 64" fill="none" class="w-full h-full">
-            <path d="M10 10H26C35 10 41 16 41 25C41 34 35 40 26 40H10V10Z" stroke="#5B2C91" stroke-width="5.5" stroke-linejoin="round"/>
-            <path d="M28 24H44C51 24 55 28 55 34C55 38 52 41 48 42C53 43 56 46 56 51C56 56 51 59 44 59H28V24Z" stroke="#5B2C91" stroke-width="5.5" stroke-linejoin="round"/>
-            <path d="M17 31L26 40L52 14" stroke="#8E54E9" stroke-width="5.2" stroke-linecap="round" stroke-linejoin="round"/>
-            <path d="M44 14H52V22" stroke="#8E54E9" stroke-width="4.5" stroke-linecap="round" stroke-linejoin="round"/>
-          </svg>
-        </div>
-        <div class="leading-tight">
-          <div class="${titleSize} font-display tracking-tight text-[#1E1B2E]">
-            <span class="font-extrabold">DB</span> <span class="font-medium text-[#5B2C91]">GESTIÓN</span>
-          </div>
-          <div class="text-[11px] font-semibold text-[#5F5B71] tracking-wide">${D.escapeHtml(subtitle)}</div>
-        </div>
-      </div>`;
-
-    if (!cleanUrl) {
-      containerEl.innerHTML = fallbackHtml;
+    if (!compact) {
+      containerEl.innerHTML = `
+        <div class="flex flex-col items-center">
+          <img src="${D.escapeHtml(imgSrc)}" alt="DB Gestión" class="${imgCls}"
+               onerror="this.src='./assets/brand/db-gestion-logo-horizontal.svg'" />
+        </div>`;
       return;
     }
 
+    const subtitle = subtitleText ? `<span class="hidden md:inline-flex items-center px-2.5 py-0.5 rounded-full text-[11px] font-semibold bg-[#F4F0FA] text-[#5B2C91] border border-[#E2DCEB]">${D.escapeHtml(subtitleText)}</span>` : '';
     containerEl.innerHTML = `
-      <div class="flex items-center gap-2.5">
-        <img src="${D.escapeHtml(cleanUrl)}" alt="DB Gestión" class="${compact ? 'h-9' : 'h-11'} max-w-[180px] object-contain"
-             onerror="this.style.display='none';this.nextElementSibling.style.display='flex';" />
-        <div style="display:none">${fallbackHtml}</div>
+      <div class="flex items-center gap-3">
+        <img src="${D.escapeHtml(imgSrc)}" alt="DB Gestión" class="${imgCls}"
+             onerror="this.src='./assets/brand/db-gestion-logo-horizontal.svg'" />
+        ${subtitle}
       </div>`;
   }
 
