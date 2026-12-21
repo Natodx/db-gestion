@@ -12,7 +12,7 @@
   const MODULE_META = {
     reclamos: {
       title: 'DB Gestión | Matriz de Reclamos',
-      subtitle: 'DB Reclamos · Geniacare'
+      subtitle: 'DB Reclamos · Control y Trazabilidad'
     },
     calificacion: {
       title: 'DB Gestión | Plan de Calificación 2027',
@@ -974,7 +974,8 @@
 
     document.getElementById('btn-config-save').addEventListener('click', async () => {
       const logoVal = document.getElementById('cfg-logo-url').value.trim();
-      state.draftConfig.branding = { logoUrl: logoVal };
+      const companyVal = (document.getElementById('cfg-company-name') && document.getElementById('cfg-company-name').value.trim()) || '';
+      state.draftConfig.branding = { logoUrl: logoVal, companyName: companyVal };
 
       const dcCopy = JSON.parse(
         JSON.stringify(state.draftConfig.control_documental || D.CONTROL_DOCUMENTAL_DEFAULT)

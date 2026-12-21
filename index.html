@@ -26,17 +26,17 @@
   <script src="https://cdn.jsdelivr.net/npm/@supabase/supabase-js@2/dist/umd/supabase.min.js" defer></script>
 
   <!-- Estilos propios y @media print -->
-  <link rel="stylesheet" href="./css/styles.css?v=20261221" />
+  <link rel="stylesheet" href="./css/styles.css?v=20261221b" />
 
   <!-- Configuración y módulos de la app -->
-  <script src="./config.js?v=20261221" defer></script>
-  <script src="./js/defaults.js?v=20261221" defer></script>
-  <script src="./js/store.js?v=20261221" defer></script>
-  <script src="./js/export-print.js?v=20261221" defer></script>
-  <script src="./js/ui.js?v=20261221" defer></script>
-  <script src="./js/compliance.js?v=20261221" defer></script>
-  <script src="./js/modules.js?v=20261221" defer></script>
-  <script src="./js/app.js?v=20261221" defer></script>
+  <script src="./config.js?v=20261221b" defer></script>
+  <script src="./js/defaults.js?v=20261221b" defer></script>
+  <script src="./js/store.js?v=20261221b" defer></script>
+  <script src="./js/export-print.js?v=20261221b" defer></script>
+  <script src="./js/ui.js?v=20261221b" defer></script>
+  <script src="./js/compliance.js?v=20261221b" defer></script>
+  <script src="./js/modules.js?v=20261221b" defer></script>
+  <script src="./js/app.js?v=20261221b" defer></script>
 </head>
 <body class="min-h-screen bg-[#FBF9FE] text-[#1E1B2E]">
 
@@ -79,7 +79,7 @@
       </div>
 
       <p class="mt-6 text-center text-[11px] text-[#5F5B71]">
-        Uso exclusivo interno &bull; DB Gestión &middot; Geniacare
+        &copy; 2026 DB Gestión — Damalys Briceño. Todos los derechos reservados.
       </p>
     </div>
   </section>
@@ -606,6 +606,10 @@
         </div>
       </section>
     </main>
+
+    <footer class="no-print border-t border-[#E2DCEB] bg-white py-3 px-4 text-center text-[11px] text-[#5F5B71]">
+      &copy; 2026 DB Gestión — Damalys Briceño. Todos los derechos reservados. &middot; Uso autorizado bajo licencia interna.
+    </footer>
   </div>
 
   <!-- ======================================================================
@@ -1096,12 +1100,21 @@
       </div>
       <div class="p-5 overflow-y-auto space-y-4">
         <div id="cfg-panel-listas" class="space-y-4">
-          <div class="border border-[#E2DCEB] rounded-xl p-3.5 bg-[#F4F0FA]/40">
-            <label for="cfg-logo-url" class="block text-xs font-bold uppercase tracking-wide text-[#5B2C91] mb-1">
-              URL del Logo Personalizado (opcional)
-            </label>
-            <input id="cfg-logo-url" type="url" placeholder="Dejar vacío para usar el logotipo oficial de DB Gestión"
-              class="w-full text-xs bg-white border border-[#E2DCEB] rounded-lg px-3 py-2" />
+          <div class="border border-[#E2DCEB] rounded-xl p-3.5 bg-[#F4F0FA]/40 space-y-3">
+            <div>
+              <label for="cfg-company-name" class="block text-xs font-bold uppercase tracking-wide text-[#5B2C91] mb-1">
+                Nombre de la Organización / Empresa Cliente (opcional)
+              </label>
+              <input id="cfg-company-name" type="text" placeholder="Ej. Nombre de la empresa autorizada"
+                class="w-full text-xs bg-white border border-[#E2DCEB] rounded-lg px-3 py-2" />
+            </div>
+            <div>
+              <label for="cfg-logo-url" class="block text-xs font-bold uppercase tracking-wide text-[#5B2C91] mb-1">
+                URL del Logo Personalizado (opcional)
+              </label>
+              <input id="cfg-logo-url" type="url" placeholder="Dejar vacío para usar el logotipo oficial de DB Gestión"
+                class="w-full text-xs bg-white border border-[#E2DCEB] rounded-lg px-3 py-2" />
+            </div>
           </div>
           <div id="config-lists-container" class="space-y-3"></div>
         </div>
