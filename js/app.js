@@ -7,6 +7,7 @@
   const D = window.GENIACARE_DEFAULTS;
   const Export = window.GENIACARE_EXPORT;
   const Modules = window.GENIACARE_MODULES;
+  const Compliance = window.GENIACARE_COMPLIANCE;
 
   const MODULE_META = {
     reclamos: {
@@ -24,12 +25,21 @@
     rondas: {
       title: 'DB Gestión | Rondas de Verificación BPM/BPD',
       subtitle: 'DB Calidad · Rondas BPM/BPD'
+    },
+    auditoria: {
+      title: 'DB Gestión | Pista de Auditoría ALCOA+',
+      subtitle: 'DB Calidad · Auditoría Inmutable'
     }
   };
 
   const state = {
     session: null,
     responsable: 'Damalys Briceño',
+    profile: {
+      email: 'Damabrilu@gmail.com',
+      nombre_completo: 'Damalys Briceño',
+      rol: 'admin_calidad'
+    },
     activeModule: 'reclamos',
     reclamos: [],
     config: JSON.parse(JSON.stringify(D.DEFAULT_LISTS)),
@@ -42,10 +52,13 @@
       categoria: '',
       producto: '',
       quick: '',
-      lot: ''
+      lot: '',
+      showAnulados: false
     },
     sortBy: 'fecha_desc',
-    pendingDeleteId: null
+    pendingDeleteId: null,
+    pendingConfirmHandler: null,
+    modalEvidencias: []
   };
 
   function getLogoUrl() {
@@ -68,7 +81,7 @@
     document.title = MODULE_META[modKey].title;
     renderAllLogos();
 
-    ['reclamos', 'calificacion', 'calibracion', 'rondas'].forEach((key) => {
+    ['reclamos', 'calificacion', 'calibracion', 'rondas', 'auditoria'].forEach((key) => {
       const sec = document.getElementById(`module-${key}`);
       const btn = document.querySelector(`[data-nav-module="${key}"]`);
       if (sec) sec.classList.toggle('hidden', key !== modKey);
@@ -82,6 +95,10 @@
         }
       }
     });
+    if (modKey === 'auditoria' && Compliance) {
+      Compliance.initAuditModule();
+      Compliance.loadAuditTrail();
+    }
     UI.refreshIcons();
   }
 
@@ -115,6 +132,7 @@
   function getFilteredReclamos() {
     const q = state.filters.search.trim().toLowerCase();
     let list = state.reclamos.filter((r) => {
+      if (!state.filters.showAnulados && r.anulado) return false;
       if (q) {
         const hay = [r.id_caso, r.cliente_nombre, r.numero_lote, r.producto]
           .filter(Boolean)
@@ -181,8 +199,9 @@
   }
 
   function renderWorkspace() {
+    const activeReclamos = state.reclamos.filter((r) => !r.anulado);
     const repeatedLots = UI.renderDashboard(
-      state.reclamos,
+      activeReclamos,
       state.filters.quick,
       state.filters.lot
     );
@@ -213,6 +232,20 @@
     }
   }
 
+  function renderRoleBadgeAndPermissions() {
+    const roleMeta = Compliance.getRoleMeta(state.profile.rol);
+    const roleBadge = document.getElementById('user-role-badge');
+    if (roleBadge) {
+      roleBadge.textContent = roleMeta.label;
+      roleBadge.className = `text-[11px] font-semibold px-2.5 py-0.5 rounded-full ${roleMeta.badgeClass}`;
+      roleBadge.title = roleMeta.description;
+    }
+    const btnNew = document.getElementById('btn-new-reclamo');
+    if (btnNew) btnNew.classList.toggle('hidden', !Compliance.canCreate());
+    const btnCfg = document.getElementById('btn-open-config');
+    if (btnCfg) btnCfg.classList.toggle('hidden', !Compliance.canManageConfig());
+  }
+
   async function loadAppData() {
     const [config, reclamos] = await Promise.all([
       Store.fetchConfig(),
@@ -221,12 +254,23 @@
     state.config = config;
     state.reclamos = reclamos;
     renderAllLogos();
+    renderRoleBadgeAndPermissions();
     syncFilterDropdowns();
     renderWorkspace();
+
+    if (Compliance) {
+      Compliance.setContext({
+        profile: state.profile,
+        logoUrl: getLogoUrl(),
+        config: state.config
+      });
+      Compliance.initAuditModule();
+    }
 
     if (Modules) {
       Modules.setContext({
         responsable: state.responsable,
+        profile: state.profile,
         logoUrl: getLogoUrl(),
         config: state.config
       });
@@ -255,6 +299,8 @@
   async function showAppView(session) {
     state.session = session;
     state.responsable = Store.getDisplayNameFromSession(session);
+    state.profile = await Store.fetchCurrentProfile(session);
+    if (Compliance) Compliance.setContext({ profile: state.profile });
 
     document.getElementById('login-view').classList.add('hidden');
     document.getElementById('app-view').classList.remove('hidden');
@@ -275,19 +321,104 @@
     switchModule(state.activeModule);
   }
 
+  function openReasonConfirm({ title, text, confirmLabel, confirmColorClass, onConfirm }) {
+    state.pendingConfirmHandler = onConfirm;
+    document.getElementById('confirm-modal-title').textContent = title || 'Confirmar acción (ALCOA+)';
+    document.getElementById('confirm-delete-text').textContent = text || '';
+    const yesBtn = document.getElementById('btn-confirm-yes');
+    yesBtn.textContent = confirmLabel || 'Confirmar';
+    yesBtn.className = `px-4 py-2 rounded-lg text-white text-xs font-semibold ${confirmColorClass || 'bg-red-600 hover:bg-red-700'}`;
+    document.getElementById('confirm-reason-input').value = '';
+    document.getElementById('confirm-modal').classList.remove('hidden');
+  }
+
   function openConfirmDelete(id) {
     const rec = state.reclamos.find((r) => r.id === id);
     if (!rec) return;
+    if (!Compliance.canVoid()) {
+      UI.showToast('Solo Calidad / Admin puede anular registros.', 'error');
+      return;
+    }
     state.pendingDeleteId = id;
-    document.getElementById('confirm-delete-text').textContent =
-      `¿Estás segura de eliminar el reclamo ${rec.id_caso} (${rec.cliente_nombre})? Esta acción no se puede deshacer.`;
-    document.getElementById('confirm-modal').classList.remove('hidden');
+    openReasonConfirm({
+      title: 'Anular Reclamo (ALCOA+)',
+      text: `El reclamo ${rec.id_caso} (${rec.cliente_nombre}) no se borrará físicamente: quedará marcado como ANULADO en la pista de auditoría.`,
+      confirmLabel: 'Sí, anular reclamo',
+      confirmColorClass: 'bg-red-600 hover:bg-red-700',
+      onConfirm: async (motivo) => {
+        await Store.voidRow('reclamos', rec.id, {
+          motivo,
+          anulado_por: state.profile.nombre_completo
+        });
+        await Compliance.recordAudit({
+          modulo: 'reclamos',
+          registroId: rec.id,
+          codigoRegistro: rec.id_caso,
+          accion: 'ANULACION',
+          motivo,
+          anterior: rec
+        });
+        UI.closeReclamoModal();
+        state.reclamos = await Store.fetchReclamos();
+        renderWorkspace();
+        UI.showToast(`Reclamo ${rec.id_caso} anulado.`, 'info');
+      }
+    });
   }
 
   function closeConfirmDelete() {
     state.pendingDeleteId = null;
+    state.pendingConfirmHandler = null;
     if (Modules) Modules.clearPendingDelete();
     document.getElementById('confirm-modal').classList.add('hidden');
+  }
+
+  function openReclamoDetail(rec, nextSuggestedId) {
+    const isEdit = Boolean(rec && rec.id);
+    UI.openReclamoModal(rec, state.config, nextSuggestedId);
+    state.modalEvidencias = isEdit && Array.isArray(rec.evidencias) ? [...rec.evidencias] : [];
+
+    const locked = isEdit && Compliance.isRecordLocked('reclamos', rec);
+    const readOnly = locked || !Compliance.canEditOpen();
+
+    const banner = document.getElementById('rec-locked-banner');
+    const bannerTxt = document.getElementById('rec-locked-text');
+    const reopenBtn = document.getElementById('btn-rec-reopen');
+    const deleteBtn = document.getElementById('btn-modal-delete');
+
+    if (banner) banner.classList.toggle('hidden', !locked);
+    if (bannerTxt && isEdit) {
+      bannerTxt.textContent = rec.anulado
+        ? `Registro ANULADO (${rec.motivo_anulacion || 'Sin motivo'}). Solo lectura.`
+        : `Caso "${rec.estado}": bloqueado por cumplimiento BPM (ALCOA+).`;
+    }
+    if (reopenBtn) {
+      reopenBtn.classList.toggle(
+        'hidden',
+        !(locked && !rec.anulado && Compliance.canApproveOrReopen())
+      );
+    }
+    if (deleteBtn) {
+      deleteBtn.classList.toggle(
+        'hidden',
+        !isEdit || Boolean(rec.anulado) || !Compliance.canVoid()
+      );
+    }
+
+    Compliance.setFormReadOnly(document.getElementById('reclamo-form'), readOnly);
+    Compliance.renderEvidenciasWidget(
+      document.getElementById('rec-evidencias-box'),
+      state.modalEvidencias,
+      {
+        locked,
+        readOnly: !Compliance.canEditOpen(),
+        modulo: 'reclamos',
+        recordId: isEdit ? rec.id : 'nuevo',
+        onChange: (list) => {
+          state.modalEvidencias = list;
+        }
+      }
+    );
   }
 
   async function handleReclamoFormSubmit(e) {
@@ -313,15 +444,55 @@
       estado: document.getElementById('f-estado').value,
       descripcion_reclamo: document.getElementById('f-descripcion').value.trim(),
       notas_internas: document.getElementById('f-notas').value.trim(),
-      resolucion_final: document.getElementById('f-resolucion').value
+      resolucion_final: document.getElementById('f-resolucion').value,
+      causa_raiz: document.getElementById('f-causa-raiz').value.trim(),
+      accion_preventiva: document.getElementById('f-accion-preventiva').value.trim(),
+      capa_responsable: document.getElementById('f-capa-responsable').value.trim(),
+      capa_fecha_compromiso: document.getElementById('f-capa-fecha').value || null,
+      eficacia_fecha: document.getElementById('f-eficacia-fecha').value || null,
+      eficacia_verificada: document.getElementById('f-eficacia-verificada').checked,
+      eficacia_notas: document.getElementById('f-eficacia-notas').value.trim(),
+      evidencias: state.modalEvidencias
     };
+
+    if (
+      payload.estado === 'Cerrado' &&
+      ['Crítica', 'Alta'].includes(payload.prioridad) &&
+      !payload.causa_raiz
+    ) {
+      UI.showToast(
+        'Para cerrar un reclamo Crítico o Alto debes registrar la Causa Raíz (ISO 9001).',
+        'error'
+      );
+      return;
+    }
+
+    const motivoCambio = (document.getElementById('f-motivo-cambio').value || '').trim();
 
     try {
       if (id) {
+        const oldRec = state.reclamos.find((r) => r.id === id) || null;
         await Store.updateReclamo(id, payload);
+        await Compliance.recordAudit({
+          modulo: 'reclamos',
+          registroId: id,
+          codigoRegistro: payload.id_caso,
+          accion: 'EDICION',
+          motivo: motivoCambio || 'Actualización de reclamo',
+          anterior: oldRec,
+          nuevo: payload
+        });
         UI.showToast(`Reclamo ${payload.id_caso} actualizado.`, 'success');
       } else {
         const created = await Store.createReclamo(payload);
+        await Compliance.recordAudit({
+          modulo: 'reclamos',
+          registroId: created.id,
+          codigoRegistro: created.id_caso,
+          accion: 'CREACION',
+          motivo: 'Registro inicial de reclamo',
+          nuevo: created
+        });
         UI.showToast(`Reclamo ${created.id_caso} registrado.`, 'success');
       }
       UI.closeReclamoModal();
@@ -333,13 +504,32 @@
   }
 
   async function handleStatusChange(id, newEstado) {
+    const rec = state.reclamos.find((r) => r.id === id);
+    if (!rec) return;
+    if (!Compliance.canEditOpen() || Compliance.isRecordLocked('reclamos', rec)) {
+      UI.showToast('Registro bloqueado o sin permisos para modificar estado.', 'error');
+      renderWorkspace();
+      return;
+    }
+    if (newEstado === 'Cerrado' && ['Crítica', 'Alta'].includes(rec.prioridad) && !rec.causa_raiz) {
+      UI.showToast('Registra la Causa Raíz antes de cerrar un reclamo Crítico/Alto.', 'error');
+      renderWorkspace();
+      return;
+    }
     try {
+      const oldEstado = rec.estado;
       await Store.updateReclamo(id, { estado: newEstado });
-      const idx = state.reclamos.findIndex((r) => r.id === id);
-      if (idx !== -1) {
-        state.reclamos[idx].estado = newEstado;
-        state.reclamos[idx].updated_at = new Date().toISOString();
-      }
+      await Compliance.recordAudit({
+        modulo: 'reclamos',
+        registroId: id,
+        codigoRegistro: rec.id_caso,
+        accion: 'EDICION',
+        motivo: `Cambio de estado en tablero: ${oldEstado} -> ${newEstado}`,
+        anterior: { estado: oldEstado },
+        nuevo: { estado: newEstado }
+      });
+      rec.estado = newEstado;
+      rec.updated_at = new Date().toISOString();
       renderWorkspace();
       UI.showToast(`Estado actualizado a "${newEstado}".`, 'info');
     } catch (err) {
@@ -430,6 +620,13 @@
       state.sortBy = e.target.value;
       renderWorkspace();
     });
+    const elShowAnulados = document.getElementById('filter-show-anulados');
+    if (elShowAnulados) {
+      elShowAnulados.addEventListener('change', (e) => {
+        state.filters.showAnulados = e.target.checked;
+        renderWorkspace();
+      });
+    }
     document.getElementById('btn-clear-filters').addEventListener('click', () => {
       state.filters = {
         search: '',
@@ -438,9 +635,11 @@
         categoria: '',
         producto: '',
         quick: '',
-        lot: ''
+        lot: '',
+        showAnulados: false
       };
       document.getElementById('filter-search').value = '';
+      if (elShowAnulados) elShowAnulados.checked = false;
       syncFilterDropdowns();
       renderWorkspace();
     });
@@ -457,8 +656,12 @@
 
     // Acciones principales Reclamos
     document.getElementById('btn-new-reclamo').addEventListener('click', () => {
+      if (!Compliance.canCreate()) {
+        UI.showToast('Tu rol es de solo lectura.', 'error');
+        return;
+      }
       const nextId = Store.generateNextCaseId(state.reclamos);
-      UI.openReclamoModal(null, state.config, nextId);
+      openReclamoDetail(null, nextId);
     });
 
     document.getElementById('btn-export-csv').addEventListener('click', () => {
@@ -471,7 +674,8 @@
         getFilteredReclamos(),
         getFilterSummaryText(),
         state.responsable,
-        getLogoUrl()
+        getLogoUrl(),
+        Compliance.getDocControl(state.config, 'matriz_reclamos')
       );
     });
 
@@ -486,11 +690,16 @@
       if (!rec) return;
 
       if (action === 'edit') {
-        UI.openReclamoModal(rec, state.config);
+        openReclamoDetail(rec);
       } else if (action === 'delete') {
         openConfirmDelete(id);
       } else if (action === 'print') {
-        Export.printFichaReclamo(rec, state.responsable, getLogoUrl());
+        Export.printFichaReclamo(
+          rec,
+          state.responsable,
+          getLogoUrl(),
+          Compliance.getDocControl(state.config, 'ficha_reclamo')
+        );
       } else if (action === 'copy') {
         const ok = await Export.copyResumenTexto(rec);
         UI.showToast(
@@ -554,8 +763,46 @@
     document.getElementById('btn-modal-print').addEventListener('click', () => {
       const id = document.getElementById('f-id').value;
       const rec = state.reclamos.find((r) => r.id === id);
-      if (rec) Export.printFichaReclamo(rec, state.responsable, getLogoUrl());
+      if (rec) {
+        Export.printFichaReclamo(
+          rec,
+          state.responsable,
+          getLogoUrl(),
+          Compliance.getDocControl(state.config, 'ficha_reclamo')
+        );
+      }
     });
+    const reopenBtn = document.getElementById('btn-rec-reopen');
+    if (reopenBtn) {
+      reopenBtn.addEventListener('click', () => {
+        const id = document.getElementById('f-id').value;
+        const rec = state.reclamos.find((r) => r.id === id);
+        if (!rec || !Compliance.canApproveOrReopen()) return;
+        openReasonConfirm({
+          title: 'Reabrir Reclamo Cerrado (ALCOA+)',
+          text: `Indica la justificación para reabrir el caso ${rec.id_caso} y pasarlo a "En Revisión".`,
+          confirmLabel: 'Sí, reabrir caso',
+          confirmColorClass: 'bg-amber-600 hover:bg-amber-700',
+          onConfirm: async (motivo) => {
+            await Store.updateReclamo(rec.id, { estado: 'En Revisión' });
+            await Compliance.recordAudit({
+              modulo: 'reclamos',
+              registroId: rec.id,
+              codigoRegistro: rec.id_caso,
+              accion: 'REAPERTURA',
+              motivo,
+              anterior: { estado: rec.estado },
+              nuevo: { estado: 'En Revisión' }
+            });
+            state.reclamos = await Store.fetchReclamos();
+            renderWorkspace();
+            const updated = state.reclamos.find((r) => r.id === rec.id);
+            if (updated) openReclamoDetail(updated);
+            UI.showToast(`Reclamo ${rec.id_caso} reabierto.`, 'info');
+          }
+        });
+      });
+    }
     document.getElementById('btn-modal-copy').addEventListener('click', async () => {
       const id = document.getElementById('f-id').value;
       const rec = state.reclamos.find((r) => r.id === id);
@@ -568,31 +815,136 @@
       }
     });
 
-    // Confirmación eliminar (compartida por los 4 módulos)
+    // Confirmación con motivo obligatorio (ALCOA+)
     document.getElementById('btn-confirm-cancel').addEventListener('click', closeConfirmDelete);
     document.getElementById('btn-confirm-yes').addEventListener('click', async () => {
+      const reason = (document.getElementById('confirm-reason-input').value || '').trim();
+      if (!reason) {
+        UI.showToast('Debes escribir el motivo / justificación obligatoria.', 'error');
+        return;
+      }
       try {
-        if (Modules && Modules.hasPendingDelete()) {
-          await Modules.confirmPendingDelete();
+        if (typeof state.pendingConfirmHandler === 'function') {
+          await state.pendingConfirmHandler(reason);
           closeConfirmDelete();
           return;
         }
-        if (!state.pendingDeleteId) return;
-        await Store.deleteReclamo(state.pendingDeleteId);
-        closeConfirmDelete();
-        UI.closeReclamoModal();
-        state.reclamos = await Store.fetchReclamos();
-        renderWorkspace();
-        UI.showToast('Reclamo eliminado.', 'info');
+        if (Modules && Modules.hasPendingDelete()) {
+          await Modules.confirmPendingDelete(reason);
+          closeConfirmDelete();
+          return;
+        }
       } catch (err) {
-        UI.showToast(err.message || 'No se pudo eliminar.', 'error');
+        UI.showToast(err.message || 'No se pudo completar la acción.', 'error');
       }
+    });
+
+    // Pestañas y contenido de Modal Configuración
+    function switchConfigTab(tabKey) {
+      document.querySelectorAll('[data-cfg-tab]').forEach((b) => {
+        const active = b.getAttribute('data-cfg-tab') === tabKey;
+        b.className = `px-3 py-1.5 rounded-lg text-xs font-semibold ${
+          active ? 'bg-[#5B2C91] text-white' : 'text-[#5F5B71] hover:bg-white'
+        }`;
+      });
+      ['listas', 'documental', 'roles'].forEach((k) => {
+        const p = document.getElementById(`cfg-panel-${k}`);
+        if (p) p.classList.toggle('hidden', k !== tabKey);
+      });
+    }
+
+    function renderDocControlConfig() {
+      const box = document.getElementById('config-doc-control-container');
+      if (!box) return;
+      const dc = {
+        ...D.CONTROL_DOCUMENTAL_DEFAULT,
+        ...((state.draftConfig && state.draftConfig.control_documental) || {})
+      };
+      box.innerHTML = Object.keys(D.CONTROL_DOCUMENTAL_DEFAULT)
+        .map((key) => {
+          const item = { ...D.CONTROL_DOCUMENTAL_DEFAULT[key], ...(dc[key] || {}) };
+          return `
+            <div class="border border-[#E2DCEB] rounded-xl p-3 bg-[#FBF9FE] grid grid-cols-1 sm:grid-cols-4 gap-2 items-center">
+              <div class="text-xs font-bold text-[#5B2C91]">${D.escapeHtml(item.titulo)}</div>
+              <input type="text" data-dc-key="${key}" data-dc-field="codigo" value="${D.escapeHtml(item.codigo)}" placeholder="Código" class="px-2.5 py-1.5 text-xs bg-white border border-[#E2DCEB] rounded-lg font-mono" />
+              <input type="text" data-dc-key="${key}" data-dc-field="revision" value="${D.escapeHtml(item.revision)}" placeholder="Revisión" class="px-2.5 py-1.5 text-xs bg-white border border-[#E2DCEB] rounded-lg" />
+              <input type="text" data-dc-key="${key}" data-dc-field="vigencia" value="${D.escapeHtml(item.vigencia)}" placeholder="Vigencia (ej. 2026-01)" class="px-2.5 py-1.5 text-xs bg-white border border-[#E2DCEB] rounded-lg" />
+            </div>`;
+        })
+        .join('');
+    }
+
+    async function renderRolesConfig() {
+      const box = document.getElementById('config-roles-container');
+      if (!box) return;
+      try {
+        const profiles = await Store.fetchAllProfiles();
+        box.innerHTML = profiles
+          .map((p) => {
+            const opts = Object.keys(D.ROLES_DEFINICION)
+              .map(
+                (rk) =>
+                  `<option value="${rk}" ${p.rol === rk ? 'selected' : ''}>${D.escapeHtml(D.ROLES_DEFINICION[rk].label)}</option>`
+              )
+              .join('');
+            return `
+              <div class="border border-[#E2DCEB] rounded-xl p-3 bg-[#FBF9FE] flex flex-wrap items-center justify-between gap-2">
+                <div>
+                  <div class="text-xs font-bold text-[#1E1B2E]">${D.escapeHtml(p.nombre_completo)}</div>
+                  <div class="text-[11px] text-[#5F5B71]">${D.escapeHtml(p.email)}</div>
+                </div>
+                <select data-role-user-id="${D.escapeHtml(p.id)}" class="px-2.5 py-1.5 text-xs bg-white border border-[#E2DCEB] rounded-lg font-semibold">
+                  ${opts}
+                </select>
+              </div>`;
+          })
+          .join('');
+
+        box.querySelectorAll('[data-role-user-id]').forEach((sel) => {
+          sel.addEventListener('change', async (e) => {
+            const uid = sel.getAttribute('data-role-user-id');
+            const newRol = e.target.value;
+            try {
+              await Store.updateProfileRole(uid, newRol);
+              if (uid === state.profile.id) {
+                state.profile.rol = newRol;
+                renderRoleBadgeAndPermissions();
+              }
+              await Compliance.recordAudit({
+                modulo: 'configuracion',
+                registroId: uid,
+                codigoRegistro: uid,
+                accion: 'CONFIGURACION',
+                motivo: `Cambio de rol BPM a ${newRol}`
+              });
+              UI.showToast('Rol actualizado correctamente.', 'success');
+            } catch (err) {
+              UI.showToast(err.message || 'No se pudo cambiar el rol.', 'error');
+            }
+          });
+        });
+      } catch (err) {
+        box.innerHTML = `<div class="text-xs text-red-600">Error cargando perfiles: ${D.escapeHtml(err.message)}</div>`;
+      }
+    }
+
+    document.querySelectorAll('[data-cfg-tab]').forEach((btn) => {
+      btn.addEventListener('click', () => {
+        switchConfigTab(btn.getAttribute('data-cfg-tab'));
+      });
     });
 
     // Modal Configuración
     document.getElementById('btn-open-config').addEventListener('click', () => {
+      if (!Compliance.canManageConfig()) {
+        UI.showToast('Solo Calidad / Admin puede modificar la configuración.', 'error');
+        return;
+      }
       state.draftConfig = JSON.parse(JSON.stringify(state.config));
+      switchConfigTab('listas');
       UI.openConfigModal(state.draftConfig, Store.isDemoMode());
+      renderDocControlConfig();
+      renderRolesConfig();
     });
     document.getElementById('btn-config-close').addEventListener('click', UI.closeConfigModal);
     document.getElementById('btn-config-cancel').addEventListener('click', UI.closeConfigModal);
@@ -623,14 +975,41 @@
     document.getElementById('btn-config-save').addEventListener('click', async () => {
       const logoVal = document.getElementById('cfg-logo-url').value.trim();
       state.draftConfig.branding = { logoUrl: logoVal };
+
+      const dcCopy = JSON.parse(
+        JSON.stringify(state.draftConfig.control_documental || D.CONTROL_DOCUMENTAL_DEFAULT)
+      );
+      document.querySelectorAll('[data-dc-key]').forEach((inp) => {
+        const k = inp.getAttribute('data-dc-key');
+        const f = inp.getAttribute('data-dc-field');
+        if (!dcCopy[k]) dcCopy[k] = { ...D.CONTROL_DOCUMENTAL_DEFAULT[k] };
+        dcCopy[k][f] = inp.value.trim();
+      });
+      state.draftConfig.control_documental = dcCopy;
+
       try {
         state.config = await Store.saveConfig(state.draftConfig);
+        await Compliance.recordAudit({
+          modulo: 'configuracion',
+          registroId: 'config',
+          codigoRegistro: 'LISTAS / DOC-CONTROL',
+          accion: 'CONFIGURACION',
+          motivo: 'Actualización de listas, marca o control documental'
+        });
         UI.closeConfigModal();
         renderAllLogos();
         syncFilterDropdowns();
+        if (Compliance) {
+          Compliance.setContext({
+            profile: state.profile,
+            logoUrl: getLogoUrl(),
+            config: state.config
+          });
+        }
         if (Modules) {
           Modules.setContext({
             responsable: state.responsable,
+            profile: state.profile,
             logoUrl: getLogoUrl(),
             config: state.config
           });

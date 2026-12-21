@@ -26,16 +26,17 @@
   <script src="https://cdn.jsdelivr.net/npm/@supabase/supabase-js@2/dist/umd/supabase.min.js" defer></script>
 
   <!-- Estilos propios y @media print -->
-  <link rel="stylesheet" href="./css/styles.css" />
+  <link rel="stylesheet" href="./css/styles.css?v=20261221" />
 
   <!-- Configuración y módulos de la app -->
-  <script src="./config.js" defer></script>
-  <script src="./js/defaults.js" defer></script>
-  <script src="./js/store.js" defer></script>
-  <script src="./js/export-print.js" defer></script>
-  <script src="./js/ui.js" defer></script>
-  <script src="./js/modules.js" defer></script>
-  <script src="./js/app.js" defer></script>
+  <script src="./config.js?v=20261221" defer></script>
+  <script src="./js/defaults.js?v=20261221" defer></script>
+  <script src="./js/store.js?v=20261221" defer></script>
+  <script src="./js/export-print.js?v=20261221" defer></script>
+  <script src="./js/ui.js?v=20261221" defer></script>
+  <script src="./js/compliance.js?v=20261221" defer></script>
+  <script src="./js/modules.js?v=20261221" defer></script>
+  <script src="./js/app.js?v=20261221" defer></script>
 </head>
 <body class="min-h-screen bg-[#FBF9FE] text-[#1E1B2E]">
 
@@ -93,8 +94,9 @@
       <div class="max-w-[1440px] mx-auto px-4 sm:px-6 h-16 flex items-center justify-between gap-4">
         <div id="navbar-logo" class="shrink-0"></div>
 
-        <div class="flex items-center gap-3">
+        <div class="flex items-center gap-2 sm:gap-3">
           <span id="mode-badge" class="hidden sm:inline-flex"></span>
+          <span id="user-role-badge" class="hidden sm:inline-flex"></span>
           <span id="user-greeting" class="text-xs sm:text-sm font-semibold text-[#1E1B2E]"></span>
           <button id="btn-logout" type="button"
             class="inline-flex items-center gap-1.5 px-3 py-1.5 rounded-lg border border-[#E2DCEB] text-xs font-semibold text-[#5F5B71] hover:text-red-600 hover:border-red-200 hover:bg-red-50 transition">
@@ -122,6 +124,10 @@
           <button type="button" data-nav-module="rondas">
             <i data-lucide="check-square" class="w-4 h-4"></i>
             <span>Rondas BPM / BPD</span>
+          </button>
+          <button type="button" data-nav-module="auditoria">
+            <i data-lucide="shield-check" class="w-4 h-4"></i>
+            <span>Auditoría ALCOA+</span>
           </button>
         </div>
       </nav>
@@ -246,6 +252,10 @@
                 <option value="prioridad_desc">Mayor prioridad</option>
                 <option value="sla_asc">Fecha límite SLA más próxima</option>
               </select>
+              <label class="inline-flex items-center gap-1.5 text-xs text-[#5F5B71] cursor-pointer ml-1">
+                <input id="filter-show-anulados" type="checkbox" class="accent-[#5B2C91] rounded" />
+                <span>Mostrar anulados</span>
+              </label>
               <button id="btn-clear-filters" type="button" class="text-[#5B2C91] hover:underline font-semibold ml-1">
                 Limpiar filtros
               </button>
@@ -304,7 +314,7 @@
 
           <!-- Sub-tab 1: Cronograma 2027 -->
           <div id="cal-subtab-cronograma" class="space-y-3">
-            <div class="grid grid-cols-1 sm:grid-cols-3 gap-2.5">
+            <div class="grid grid-cols-1 sm:grid-cols-4 gap-2.5 items-center">
               <input id="cal-filter-search" type="text" placeholder="Buscar por código, elemento, mes o responsable..."
                 class="px-3 py-2 text-xs bg-[#FBF9FE] border border-[#E2DCEB] rounded-lg" />
               <select id="cal-filter-cat" class="px-2.5 py-2 text-xs bg-[#FBF9FE] border border-[#E2DCEB] rounded-lg">
@@ -321,6 +331,10 @@
                 <option value="Pendiente">Pendiente</option>
                 <option value="Reprogramado">Reprogramado</option>
               </select>
+              <label class="inline-flex items-center gap-1.5 text-xs text-[#5F5B71] cursor-pointer px-1">
+                <input id="cal-show-anulados" type="checkbox" class="accent-[#5B2C91] rounded" />
+                <span>Mostrar anulados</span>
+              </label>
             </div>
             <div class="overflow-x-auto border border-[#E2DCEB] rounded-xl">
               <table class="w-full text-sm text-left border-collapse">
@@ -403,7 +417,7 @@
             </div>
           </div>
 
-          <div class="grid grid-cols-1 sm:grid-cols-3 gap-2.5">
+          <div class="grid grid-cols-1 sm:grid-cols-4 gap-2.5 items-center">
             <input id="eq-filter-search" type="text" placeholder="Buscar por código, equipo, marca o serie..."
               class="px-3 py-2 text-xs bg-[#FBF9FE] border border-[#E2DCEB] rounded-lg" />
             <select id="eq-filter-estado" class="px-2.5 py-2 text-xs bg-[#FBF9FE] border border-[#E2DCEB] rounded-lg">
@@ -413,6 +427,10 @@
               <option value="vencido">Vencido</option>
             </select>
             <select id="eq-filter-area" class="px-2.5 py-2 text-xs bg-[#FBF9FE] border border-[#E2DCEB] rounded-lg"></select>
+            <label class="inline-flex items-center gap-1.5 text-xs text-[#5F5B71] cursor-pointer px-1">
+              <input id="eq-show-anulados" type="checkbox" class="accent-[#5B2C91] rounded" />
+              <span>Mostrar anulados</span>
+            </label>
           </div>
 
           <div class="overflow-x-auto border border-[#E2DCEB] rounded-xl">
@@ -467,7 +485,7 @@
             </button>
           </div>
 
-          <div class="grid grid-cols-1 sm:grid-cols-4 gap-2.5">
+          <div class="grid grid-cols-1 sm:grid-cols-5 gap-2.5 items-center">
             <input id="ron-filter-search" type="text" placeholder="Buscar por código, formato o hallazgo..."
               class="px-3 py-2 text-xs bg-[#FBF9FE] border border-[#E2DCEB] rounded-lg" />
             <select id="ron-filter-area" class="px-2.5 py-2 text-xs bg-[#FBF9FE] border border-[#E2DCEB] rounded-lg"></select>
@@ -483,6 +501,10 @@
               <option value="En seguimiento">En seguimiento</option>
               <option value="Cerrado">Cerrado</option>
             </select>
+            <label class="inline-flex items-center gap-1.5 text-xs text-[#5F5B71] cursor-pointer px-1">
+              <input id="ron-show-anulados" type="checkbox" class="accent-[#5B2C91] rounded" />
+              <span>Mostrar anulados</span>
+            </label>
           </div>
 
           <div class="overflow-x-auto border border-[#E2DCEB] rounded-xl">
@@ -501,6 +523,84 @@
                 </tr>
               </thead>
               <tbody id="rondas-tbody"></tbody>
+            </table>
+          </div>
+        </div>
+      </section>
+
+      <!-- ==================================================================
+           MÓDULO 4: PISTA DE AUDITORÍA INMUTABLE (ALCOA+)
+           ================================================================== -->
+      <section id="module-auditoria" class="hidden space-y-5">
+        <div class="grid grid-cols-1 sm:grid-cols-3 gap-3.5">
+          <div class="bg-white border border-[#E2DCEB] rounded-xl p-4 shadow-xs">
+            <div class="text-xs font-semibold text-[#5F5B71]">Eventos Registrados</div>
+            <div id="aud-kpi-total" class="text-2xl font-extrabold text-[#5B2C91] mt-1 tabular-nums">0</div>
+          </div>
+          <div class="bg-white border border-[#E2DCEB] rounded-xl p-4 shadow-xs">
+            <div class="text-xs font-semibold text-sky-700">Ediciones / Reaperturas</div>
+            <div id="aud-kpi-edits" class="text-2xl font-extrabold text-sky-700 mt-1 tabular-nums">0</div>
+          </div>
+          <div class="bg-red-50/70 border border-red-200 rounded-xl p-4 shadow-xs">
+            <div class="text-xs font-semibold text-red-700">Registros Anulados</div>
+            <div id="aud-kpi-voids" class="text-2xl font-extrabold text-red-700 mt-1 tabular-nums">0</div>
+          </div>
+        </div>
+
+        <div class="bg-white border border-[#E2DCEB] rounded-xl p-4 shadow-xs space-y-3.5">
+          <div class="flex flex-wrap items-center justify-between gap-2">
+            <div>
+              <h2 class="text-sm font-bold text-[#5B2C91] uppercase tracking-wide">Pista de Auditoría Inmutable (ALCOA+)</h2>
+              <p class="text-xs text-[#5F5B71]">Registro cronológico de quién, cuándo, qué cambió y su justificación. Sin borrado ni edición.</p>
+            </div>
+            <div class="flex flex-wrap items-center gap-2">
+              <button id="btn-aud-refresh" type="button" class="inline-flex items-center gap-1.5 px-3 py-2 rounded-lg db-btn-secondary text-xs font-semibold">
+                <i data-lucide="refresh-cw" class="w-4 h-4"></i> Actualizar
+              </button>
+              <button id="btn-aud-csv" type="button" class="inline-flex items-center gap-1.5 px-3 py-2 rounded-lg db-btn-secondary text-xs font-semibold">
+                <i data-lucide="file-spreadsheet" class="w-4 h-4"></i> Exportar CSV
+              </button>
+              <button id="btn-aud-print" type="button" class="inline-flex items-center gap-1.5 px-3 py-2 rounded-lg bg-white hover:bg-[#F4F0FA] border border-[#E2DCEB] text-xs font-semibold">
+                <i data-lucide="printer" class="w-4 h-4"></i> Imprimir / Guardar PDF
+              </button>
+            </div>
+          </div>
+
+          <div class="grid grid-cols-1 sm:grid-cols-3 gap-2.5">
+            <input id="aud-filter-search" type="text" placeholder="Buscar por usuario, código o motivo..."
+              class="px-3 py-2 text-xs bg-[#FBF9FE] border border-[#E2DCEB] rounded-lg" />
+            <select id="aud-filter-modulo" class="px-2.5 py-2 text-xs bg-[#FBF9FE] border border-[#E2DCEB] rounded-lg">
+              <option value="">Todos los módulos</option>
+              <option value="reclamos">Reclamos</option>
+              <option value="calificacion">Plan Calificación 2027</option>
+              <option value="materias_primas">Materias Primas</option>
+              <option value="calibracion">Calibración</option>
+              <option value="rondas">Rondas BPM/BPD</option>
+              <option value="configuracion">Configuración / Roles</option>
+            </select>
+            <select id="aud-filter-accion" class="px-2.5 py-2 text-xs bg-[#FBF9FE] border border-[#E2DCEB] rounded-lg">
+              <option value="">Todas las acciones</option>
+              <option value="CREACION">CREACIÓN</option>
+              <option value="EDICION">EDICIÓN</option>
+              <option value="REAPERTURA">REAPERTURA</option>
+              <option value="ANULACION">ANULACIÓN</option>
+              <option value="CONFIGURACION">CONFIGURACIÓN</option>
+            </select>
+          </div>
+
+          <div class="overflow-x-auto border border-[#E2DCEB] rounded-xl">
+            <table class="w-full text-sm text-left border-collapse">
+              <thead>
+                <tr class="db-table-head text-[11px] font-bold uppercase tracking-wider">
+                  <th class="px-3.5 py-3">Fecha y Hora</th>
+                  <th class="px-3.5 py-3">Usuario / Rol</th>
+                  <th class="px-3.5 py-3">Módulo</th>
+                  <th class="px-3.5 py-3">Registro</th>
+                  <th class="px-3.5 py-3">Acción</th>
+                  <th class="px-3.5 py-3">Motivo / Justificación</th>
+                </tr>
+              </thead>
+              <tbody id="audit-tbody"></tbody>
             </table>
           </div>
         </div>
@@ -533,6 +633,15 @@
       </div>
 
       <form id="reclamo-form" class="p-5 overflow-y-auto space-y-4">
+        <div id="rec-locked-banner" class="hidden p-3 rounded-xl bg-amber-50 border border-amber-200 flex flex-wrap items-center justify-between gap-2 text-xs">
+          <div class="text-amber-900 font-semibold flex items-center gap-2">
+            <i data-lucide="lock" class="w-4 h-4 shrink-0"></i>
+            <span id="rec-locked-text">Registro cerrado/anulado: bloqueado por cumplimiento BPM (ALCOA+).</span>
+          </div>
+          <button id="btn-rec-reopen" type="button" class="px-3 py-1.5 rounded-lg bg-amber-600 hover:bg-amber-700 text-white font-semibold text-xs">
+            Reabrir con justificación
+          </button>
+        </div>
         <input id="f-id" type="hidden" />
         <div class="grid grid-cols-1 sm:grid-cols-3 gap-3.5">
           <div>
@@ -618,10 +727,60 @@
           <textarea id="f-notas" rows="3" class="w-full px-3 py-2 text-sm border border-[#E2DCEB] rounded-lg"></textarea>
         </div>
 
+        <!-- Bloque CAPA ISO 9001 Cláusula 10.2 -->
+        <div class="bg-[#FBF9FE] border border-[#E2DCEB] rounded-xl p-3.5 space-y-3">
+          <div class="text-xs font-bold text-[#5B2C91] uppercase tracking-wide flex items-center gap-1.5">
+            <i data-lucide="git-branch" class="w-3.5 h-3.5"></i>
+            Análisis de Causa Raíz y CAPA (ISO 9001 Cláusula 10.2)
+          </div>
+          <div class="grid grid-cols-1 sm:grid-cols-2 gap-3">
+            <div>
+              <label for="f-causa-raiz" class="block text-xs font-semibold text-[#1E1B2E] mb-1">Causa Raíz (obligatoria al cerrar Crítico/Alto)</label>
+              <textarea id="f-causa-raiz" rows="2" placeholder="Ej. 5 Porqués / análisis técnico..." class="w-full px-3 py-2 text-xs bg-white border border-[#E2DCEB] rounded-lg"></textarea>
+            </div>
+            <div>
+              <label for="f-accion-preventiva" class="block text-xs font-semibold text-[#1E1B2E] mb-1">Acción Correctiva / Preventiva</label>
+              <textarea id="f-accion-preventiva" rows="2" placeholder="Acción para evitar recurrencia..." class="w-full px-3 py-2 text-xs bg-white border border-[#E2DCEB] rounded-lg"></textarea>
+            </div>
+          </div>
+          <div class="grid grid-cols-1 sm:grid-cols-3 gap-3 items-end">
+            <div>
+              <label for="f-capa-responsable" class="block text-xs font-semibold text-[#1E1B2E] mb-1">Responsable CAPA</label>
+              <input id="f-capa-responsable" type="text" class="w-full px-3 py-2 text-xs bg-white border border-[#E2DCEB] rounded-lg" />
+            </div>
+            <div>
+              <label for="f-capa-fecha" class="block text-xs font-semibold text-[#1E1B2E] mb-1">Fecha Compromiso CAPA</label>
+              <input id="f-capa-fecha" type="date" class="w-full px-3 py-2 text-xs bg-white border border-[#E2DCEB] rounded-lg" />
+            </div>
+            <div>
+              <label for="f-eficacia-fecha" class="block text-xs font-semibold text-[#1E1B2E] mb-1">Fecha Verif. Eficacia</label>
+              <input id="f-eficacia-fecha" type="date" class="w-full px-3 py-2 text-xs bg-white border border-[#E2DCEB] rounded-lg" />
+            </div>
+          </div>
+          <div class="grid grid-cols-1 sm:grid-cols-3 gap-3 items-center">
+            <label class="inline-flex items-center gap-2 text-xs font-semibold text-[#1E1B2E] cursor-pointer">
+              <input id="f-eficacia-verificada" type="checkbox" class="w-4 h-4 accent-[#5B2C91] rounded" />
+              <span>Eficacia de CAPA verificada</span>
+            </label>
+            <div class="sm:col-span-2">
+              <input id="f-eficacia-notas" type="text" placeholder="Notas de verificación de eficacia..." class="w-full px-3 py-2 text-xs bg-white border border-[#E2DCEB] rounded-lg" />
+            </div>
+          </div>
+        </div>
+
+        <!-- Evidencias Adjuntas -->
+        <div id="rec-evidencias-box"></div>
+
+        <!-- Motivo de cambio ALCOA+ -->
+        <div id="rec-motivo-box" class="hidden">
+          <label for="f-motivo-cambio" class="block text-xs font-semibold text-[#5B2C91] mb-1">Motivo del cambio (Pista de Auditoría ALCOA+)</label>
+          <input id="f-motivo-cambio" type="text" placeholder="Opcional: describe brevemente por qué editas este caso..." class="w-full px-3 py-2 text-xs bg-[#FBF9FE] border border-[#E2DCEB] rounded-lg" />
+        </div>
+
         <div class="pt-3 border-t border-[#E2DCEB] flex flex-wrap items-center justify-between gap-3">
           <button id="btn-modal-delete" type="button"
             class="inline-flex items-center gap-1.5 px-3.5 py-2 rounded-lg bg-red-50 hover:bg-red-100 text-red-700 border border-red-200 text-xs font-semibold transition">
-            <i data-lucide="trash-2" class="w-4 h-4"></i> Eliminar Reclamo
+            <i data-lucide="ban" class="w-4 h-4"></i> Anular Reclamo
           </button>
           <div class="flex items-center gap-2 ml-auto">
             <button id="btn-modal-cancel" type="button" class="px-4 py-2 rounded-lg border border-[#E2DCEB] text-xs sm:text-sm font-semibold text-[#5F5B71] hover:bg-[#F4F0FA]">Cancelar</button>
@@ -642,6 +801,10 @@
         <button id="btn-cal-modal-close" type="button" class="p-1.5 rounded-lg text-[#5F5B71] hover:bg-white"><i data-lucide="x" class="w-5 h-5"></i></button>
       </div>
       <form id="calificacion-form" class="p-5 overflow-y-auto space-y-3.5">
+        <div id="cal-locked-banner" class="hidden p-3 rounded-xl bg-amber-50 border border-amber-200 flex flex-wrap items-center justify-between gap-2 text-xs">
+          <span id="cal-locked-text" class="text-amber-900 font-semibold">Registro completado/aprobado/anulado: bloqueado por BPM.</span>
+          <button id="btn-cal-reopen" type="button" class="px-3 py-1 rounded-lg bg-amber-600 text-white font-semibold">Reabrir con justificación</button>
+        </div>
         <input id="cal-f-id" type="hidden" />
         <div class="grid grid-cols-1 sm:grid-cols-3 gap-3">
           <div>
@@ -682,6 +845,11 @@
         <div>
           <label class="block text-xs font-semibold mb-1">Observaciones</label>
           <textarea id="cal-f-obs" rows="2" class="w-full px-3 py-2 text-sm border border-[#E2DCEB] rounded-lg"></textarea>
+        </div>
+        <div id="cal-evidencias-box"></div>
+        <div>
+          <label class="block text-xs font-semibold text-[#5B2C91] mb-1">Motivo del cambio (ALCOA+)</label>
+          <input id="cal-f-motivo" type="text" placeholder="Opcional al editar..." class="w-full px-3 py-2 text-xs bg-[#FBF9FE] border border-[#E2DCEB] rounded-lg" />
         </div>
         <div class="pt-3 border-t border-[#E2DCEB] flex justify-end gap-2">
           <button id="btn-cal-modal-cancel" type="button" class="px-4 py-2 rounded-lg border border-[#E2DCEB] text-xs font-semibold text-[#5F5B71]">Cancelar</button>
@@ -742,6 +910,9 @@
         <button id="btn-eq-modal-close" type="button" class="p-1.5 rounded-lg text-[#5F5B71] hover:bg-white"><i data-lucide="x" class="w-5 h-5"></i></button>
       </div>
       <form id="calibracion-form" class="p-5 overflow-y-auto space-y-3.5">
+        <div id="eq-locked-banner" class="hidden p-3 rounded-xl bg-amber-50 border border-amber-200 flex flex-wrap items-center justify-between gap-2 text-xs">
+          <span class="text-amber-900 font-semibold">Registro anulado: bloqueado por BPM.</span>
+        </div>
         <input id="eq-f-id" type="hidden" />
         <div class="grid grid-cols-1 sm:grid-cols-3 gap-3">
           <div>
@@ -799,6 +970,11 @@
           <label class="block text-xs font-semibold mb-1">Observaciones</label>
           <textarea id="eq-f-obs" rows="2" class="w-full px-3 py-2 text-sm border border-[#E2DCEB] rounded-lg"></textarea>
         </div>
+        <div id="eq-evidencias-box"></div>
+        <div>
+          <label class="block text-xs font-semibold text-[#5B2C91] mb-1">Motivo del cambio (ALCOA+)</label>
+          <input id="eq-f-motivo" type="text" placeholder="Opcional al editar..." class="w-full px-3 py-2 text-xs bg-[#FBF9FE] border border-[#E2DCEB] rounded-lg" />
+        </div>
         <div class="pt-3 border-t border-[#E2DCEB] flex justify-end gap-2">
           <button id="btn-eq-modal-cancel" type="button" class="px-4 py-2 rounded-lg border border-[#E2DCEB] text-xs font-semibold text-[#5F5B71]">Cancelar</button>
           <button type="submit" class="px-5 py-2 rounded-lg db-btn-primary text-xs font-semibold">Guardar Equipo</button>
@@ -817,6 +993,10 @@
         <button id="btn-ron-modal-close" type="button" class="p-1.5 rounded-lg text-[#5F5B71] hover:bg-white"><i data-lucide="x" class="w-5 h-5"></i></button>
       </div>
       <form id="ronda-form" class="p-5 overflow-y-auto space-y-3.5">
+        <div id="ron-locked-banner" class="hidden p-3 rounded-xl bg-amber-50 border border-amber-200 flex flex-wrap items-center justify-between gap-2 text-xs">
+          <span id="ron-locked-text" class="text-amber-900 font-semibold">Ronda cerrada/anulada: bloqueada por BPM (ALCOA+).</span>
+          <button id="btn-ron-reopen" type="button" class="px-3 py-1 rounded-lg bg-amber-600 text-white font-semibold">Reabrir con justificación</button>
+        </div>
         <input id="ron-f-id" type="hidden" />
         <div class="grid grid-cols-1 sm:grid-cols-3 gap-3">
           <div>
@@ -858,6 +1038,35 @@
           <label class="block text-xs font-semibold mb-1">Acción Correctiva / Compromiso</label>
           <textarea id="ron-f-accion" rows="2" class="w-full px-3 py-2 text-sm border border-[#E2DCEB] rounded-lg"></textarea>
         </div>
+        <div class="bg-[#FBF9FE] border border-[#E2DCEB] rounded-xl p-3 space-y-2.5">
+          <div class="text-xs font-bold text-[#5B2C91] uppercase tracking-wide">CAPA y Verificación de Eficacia (ISO 9001)</div>
+          <div>
+            <label class="block text-xs font-semibold mb-1">Causa Raíz (obligatoria si No cumple al cerrar)</label>
+            <input id="ron-f-causa-raiz" type="text" class="w-full px-3 py-1.5 text-xs bg-white border border-[#E2DCEB] rounded-lg" />
+          </div>
+          <div class="grid grid-cols-1 sm:grid-cols-2 gap-2.5">
+            <div>
+              <label class="block text-xs font-semibold mb-1">Responsable CAPA</label>
+              <input id="ron-f-capa-resp" type="text" class="w-full px-3 py-1.5 text-xs bg-white border border-[#E2DCEB] rounded-lg" />
+            </div>
+            <div>
+              <label class="block text-xs font-semibold mb-1">Fecha Compromiso CAPA</label>
+              <input id="ron-f-capa-fecha" type="date" class="w-full px-3 py-1.5 text-xs bg-white border border-[#E2DCEB] rounded-lg" />
+            </div>
+          </div>
+          <div class="grid grid-cols-1 sm:grid-cols-3 gap-2.5 items-center">
+            <label class="inline-flex items-center gap-2 text-xs font-semibold cursor-pointer">
+              <input id="ron-f-eficacia-ok" type="checkbox" class="w-4 h-4 accent-[#5B2C91] rounded" />
+              <span>Eficacia verificada</span>
+            </label>
+            <input id="ron-f-eficacia-notas" type="text" placeholder="Notas de eficacia..." class="sm:col-span-2 px-3 py-1.5 text-xs bg-white border border-[#E2DCEB] rounded-lg" />
+          </div>
+        </div>
+        <div id="ron-evidencias-box"></div>
+        <div>
+          <label class="block text-xs font-semibold text-[#5B2C91] mb-1">Motivo del cambio (ALCOA+)</label>
+          <input id="ron-f-motivo" type="text" placeholder="Opcional al editar..." class="w-full px-3 py-2 text-xs bg-[#FBF9FE] border border-[#E2DCEB] rounded-lg" />
+        </div>
         <div class="pt-3 border-t border-[#E2DCEB] flex justify-end gap-2">
           <button id="btn-ron-modal-cancel" type="button" class="px-4 py-2 rounded-lg border border-[#E2DCEB] text-xs font-semibold text-[#5F5B71]">Cancelar</button>
           <button type="submit" class="px-5 py-2 rounded-lg db-btn-primary text-xs font-semibold">Guardar Ronda</button>
@@ -880,15 +1089,30 @@
           <i data-lucide="x" class="w-5 h-5"></i>
         </button>
       </div>
+      <div class="px-5 py-2.5 border-b border-[#E2DCEB] bg-[#FBF9FE] flex items-center gap-2 overflow-x-auto">
+        <button type="button" data-cfg-tab="listas" class="px-3 py-1.5 rounded-lg text-xs font-semibold bg-[#5B2C91] text-white">Listas y Marca</button>
+        <button type="button" data-cfg-tab="documental" class="px-3 py-1.5 rounded-lg text-xs font-semibold text-[#5F5B71] hover:bg-white">Control Documental (ISO 9001)</button>
+        <button type="button" data-cfg-tab="roles" class="px-3 py-1.5 rounded-lg text-xs font-semibold text-[#5F5B71] hover:bg-white">Usuarios y Roles (BPM)</button>
+      </div>
       <div class="p-5 overflow-y-auto space-y-4">
-        <div class="border border-[#E2DCEB] rounded-xl p-3.5 bg-[#F4F0FA]/40">
-          <label for="cfg-logo-url" class="block text-xs font-bold uppercase tracking-wide text-[#5B2C91] mb-1">
-            URL del Logo Personalizado (opcional)
-          </label>
-          <input id="cfg-logo-url" type="url" placeholder="Dejar vacío para usar el logotipo oficial de DB Gestión"
-            class="w-full text-xs bg-white border border-[#E2DCEB] rounded-lg px-3 py-2" />
+        <div id="cfg-panel-listas" class="space-y-4">
+          <div class="border border-[#E2DCEB] rounded-xl p-3.5 bg-[#F4F0FA]/40">
+            <label for="cfg-logo-url" class="block text-xs font-bold uppercase tracking-wide text-[#5B2C91] mb-1">
+              URL del Logo Personalizado (opcional)
+            </label>
+            <input id="cfg-logo-url" type="url" placeholder="Dejar vacío para usar el logotipo oficial de DB Gestión"
+              class="w-full text-xs bg-white border border-[#E2DCEB] rounded-lg px-3 py-2" />
+          </div>
+          <div id="config-lists-container" class="space-y-3"></div>
         </div>
-        <div id="config-lists-container" class="space-y-3"></div>
+        <div id="cfg-panel-documental" class="hidden space-y-3">
+          <p class="text-xs text-[#5F5B71]">Define el Código, Revisión y Vigencia de cada formato oficial impreso (ISO 9001 Cláusula 7.5).</p>
+          <div id="config-doc-control-container" class="space-y-2.5"></div>
+        </div>
+        <div id="cfg-panel-roles" class="hidden space-y-3">
+          <p class="text-xs text-[#5F5B71]">Segregación de funciones BPM: asigna permisos de Calidad/Admin, Regente/Aprobador, Analista/Operador o Auditor.</p>
+          <div id="config-roles-container" class="space-y-2.5"></div>
+        </div>
       </div>
       <div class="px-5 py-3.5 border-t border-[#E2DCEB] bg-[#FBF9FE] flex flex-wrap items-center justify-between gap-2">
         <button id="btn-reset-demo" type="button"
@@ -904,18 +1128,23 @@
   </div>
 
   <!-- ======================================================================
-       MODAL: CONFIRMAR ELIMINACIÓN
+       MODAL: ANULACIÓN / REAPERTURA CON JUSTIFICACIÓN (ALCOA+)
        ====================================================================== -->
   <div id="confirm-modal" class="hidden fixed inset-0 z-50 bg-slate-900/50 backdrop-blur-xs flex items-center justify-center p-4">
-    <div class="bg-white rounded-2xl shadow-xl border border-[#E2DCEB] max-w-sm w-full p-5 space-y-4">
+    <div class="bg-white rounded-2xl shadow-xl border border-[#E2DCEB] max-w-md w-full p-5 space-y-4">
       <div class="flex items-center gap-3 text-red-700">
         <div class="p-2 rounded-full bg-red-100"><i data-lucide="alert-octagon" class="w-5 h-5"></i></div>
-        <h3 class="text-base font-bold">Confirmar eliminación</h3>
+        <h3 id="confirm-modal-title" class="text-base font-bold">Confirmar anulación (ALCOA+)</h3>
       </div>
       <p id="confirm-delete-text" class="text-xs sm:text-sm text-[#5F5B71]"></p>
+      <div>
+        <label for="confirm-reason-input" class="block text-xs font-semibold text-[#1E1B2E] mb-1">Motivo / Justificación obligatoria *</label>
+        <textarea id="confirm-reason-input" rows="3" placeholder="Indique el motivo obligatorio (quedará registrado en la pista de auditoría)..."
+          class="w-full px-3 py-2 text-xs border border-[#E2DCEB] rounded-lg"></textarea>
+      </div>
       <div class="flex justify-end gap-2 pt-2">
         <button id="btn-confirm-cancel" type="button" class="px-4 py-2 rounded-lg border border-[#E2DCEB] text-xs font-semibold text-[#5F5B71]">Cancelar</button>
-        <button id="btn-confirm-yes" type="button" class="px-4 py-2 rounded-lg bg-red-600 hover:bg-red-700 text-white text-xs font-semibold">Sí, eliminar</button>
+        <button id="btn-confirm-yes" type="button" class="px-4 py-2 rounded-lg bg-red-600 hover:bg-red-700 text-white text-xs font-semibold">Confirmar</button>
       </div>
     </div>
   </div>

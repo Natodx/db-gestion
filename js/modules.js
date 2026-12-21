@@ -9,10 +9,13 @@ window.GENIACARE_MODULES = (function () {
   const UI = window.GENIACARE_UI;
   const D = window.GENIACARE_DEFAULTS;
   const Export = window.GENIACARE_EXPORT;
+  const Compliance = window.GENIACARE_COMPLIANCE;
 
   const modState = {
     responsable: 'Damalys Briceño',
+    profile: { nombre_completo: 'Damalys Briceño', rol: 'admin_calidad' },
     logoUrl: '',
+    config: null,
     comiteChecklist: JSON.parse(JSON.stringify(D.COMITE_GOBERNANZA_DEFAULT)),
     calSubTab: 'cronograma', // 'cronograma' | 'materias_primas'
     planCalificacion: [],
@@ -23,24 +26,43 @@ window.GENIACARE_MODULES = (function () {
       calSearch: '',
       calCat: '',
       calEstado: '',
+      calShowAnulados: false,
       mpSearch: '',
       eqSearch: '',
       eqEstado: '',
       eqArea: '',
+      eqShowAnulados: false,
       ronSearch: '',
       ronArea: '',
       ronResultado: '',
-      ronEstado: ''
+      ronEstado: '',
+      ronShowAnulados: false
     },
-    pendingDelete: null // { table, id, label }
+    modalEvidencias: {
+      cal: [],
+      eq: [],
+      ron: []
+    },
+    pendingDelete: null // { table, id, modulo, codigo, oldItem }
   };
 
-  function setContext({ responsable, logoUrl, config }) {
+  function setContext({ responsable, profile, logoUrl, config }) {
     modState.responsable = responsable || 'Damalys Briceño';
+    if (profile) modState.profile = profile;
     modState.logoUrl = logoUrl || '';
+    modState.config = config || null;
     if (config && Array.isArray(config.comite_gobernanza)) {
       modState.comiteChecklist = JSON.parse(JSON.stringify(config.comite_gobernanza));
     }
+    applyModulePermissions();
+  }
+
+  function applyModulePermissions() {
+    const canC = Compliance.canCreate();
+    ['btn-cal-new', 'btn-mp-new', 'btn-eq-new', 'btn-ron-new', 'btn-gob-add'].forEach((id) => {
+      const b = document.getElementById(id);
+      if (b) b.classList.toggle('hidden', !canC);
+    });
   }
 
   async function loadAll() {
@@ -105,6 +127,7 @@ window.GENIACARE_MODULES = (function () {
   function getFilteredPlan() {
     const q = modState.filters.calSearch.trim().toLowerCase();
     return modState.planCalificacion.filter((item) => {
+      if (!modState.filters.calShowAnulados && item.anulado) return false;
       if (q) {
         const hay = [item.codigo, item.elemento, item.responsables, item.mes_programado]
           .filter(Boolean)
@@ -165,9 +188,15 @@ window.GENIACARE_MODULES = (function () {
                   : item.estado === 'Reprogramado'
                   ? 'bg-amber-50 text-amber-800 border-amber-200'
                   : 'bg-slate-100 text-slate-700 border-slate-200';
+              const evCount = Array.isArray(item.evidencias) ? item.evidencias.length : 0;
+              const isVoid = Boolean(item.anulado);
               return `
-              <tr class="border-b border-[#E2DCEB] hover:bg-[#F4F0FA]/40 transition-colors">
-                <td class="px-3 py-3 font-bold text-[#5B2C91] tabular-nums whitespace-nowrap">${D.escapeHtml(item.codigo)}</td>
+              <tr class="border-b border-[#E2DCEB] ${isVoid ? 'bg-slate-100/80 opacity-75' : 'hover:bg-[#F4F0FA]/40'} transition-colors">
+                <td class="px-3 py-3 font-bold text-[#5B2C91] tabular-nums whitespace-nowrap">
+                  <span class="${isVoid ? 'line-through' : ''}">${D.escapeHtml(item.codigo)}</span>
+                  ${isVoid ? '<span class="ml-1 text-[10px] font-bold px-1 py-0.5 rounded bg-red-100 text-red-700">ANULADO</span>' : ''}
+                  ${evCount ? `<span class="ml-1 text-[10px] font-semibold px-1 py-0.5 rounded bg-[#F4F0FA] text-[#5B2C91]">📎 ${evCount}</span>` : ''}
+                </td>
                 <td class="px-3 py-3 font-medium text-[#1E1B2E] max-w-[260px]">
                   <div>${D.escapeHtml(item.elemento)}</div>
                   ${item.observaciones ? `<div class="text-[11px] text-[#5F5B71] truncate" title="${D.escapeHtml(item.observaciones)}">${D.escapeHtml(item.observaciones)}</div>` : ''}
@@ -187,12 +216,16 @@ window.GENIACARE_MODULES = (function () {
                   </span>
                 </td>
                 <td class="px-3 py-3 whitespace-nowrap text-right">
-                  <button type="button" data-cal-edit="${D.escapeHtml(item.id)}" class="p-1.5 rounded-lg text-[#5F5B71] hover:text-[#5B2C91] hover:bg-[#F4F0FA]" title="Editar">
+                  <button type="button" data-cal-edit="${D.escapeHtml(item.id)}" class="p-1.5 rounded-lg text-[#5F5B71] hover:text-[#5B2C91] hover:bg-[#F4F0FA]" title="Ver / Editar">
                     <i data-lucide="pencil" class="w-4 h-4"></i>
                   </button>
-                  <button type="button" data-cal-del="${D.escapeHtml(item.id)}" class="p-1.5 rounded-lg text-[#5F5B71] hover:text-red-600 hover:bg-red-50" title="Eliminar">
-                    <i data-lucide="trash-2" class="w-4 h-4"></i>
-                  </button>
+                  ${
+                    !isVoid && Compliance.canVoid()
+                      ? `<button type="button" data-cal-del="${D.escapeHtml(item.id)}" class="p-1.5 rounded-lg text-[#5F5B71] hover:text-red-600 hover:bg-red-50" title="Anular (ALCOA+)">
+                          <i data-lucide="ban" class="w-4 h-4"></i>
+                        </button>`
+                      : ''
+                  }
                 </td>
               </tr>`;
             })
@@ -235,6 +268,7 @@ window.GENIACARE_MODULES = (function () {
   function getFilteredCalibracion() {
     const q = modState.filters.eqSearch.trim().toLowerCase();
     return modState.calibracion.filter((eq) => {
+      if (!modState.filters.eqShowAnulados && eq.anulado) return false;
       const st = D.getCalibracionStatus(eq.fecha_proximo_vencimiento);
       if (q) {
         const hay = [eq.codigo_interno, eq.nombre_equipo, eq.marca_modelo, eq.numero_serie, eq.area_ubicacion]
@@ -257,6 +291,7 @@ window.GENIACARE_MODULES = (function () {
     const areas = new Set();
 
     modState.calibracion.forEach((eq) => {
+      if (eq.anulado) return;
       if (eq.area_ubicacion) areas.add(eq.area_ubicacion);
       const st = D.getCalibracionStatus(eq.fecha_proximo_vencimiento);
       if (st.code === 'vigente') vigentes += 1;
@@ -288,9 +323,15 @@ window.GENIACARE_MODULES = (function () {
       ? rows
           .map((eq) => {
             const st = D.getCalibracionStatus(eq.fecha_proximo_vencimiento);
+            const evCount = Array.isArray(eq.evidencias) ? eq.evidencias.length : 0;
+            const isVoid = Boolean(eq.anulado);
             return `
-          <tr class="border-b border-[#E2DCEB] hover:bg-[#F4F0FA]/40 transition-colors">
-            <td class="px-3.5 py-3 font-bold text-[#5B2C91] tabular-nums whitespace-nowrap">${D.escapeHtml(eq.codigo_interno)}</td>
+          <tr class="border-b border-[#E2DCEB] ${isVoid ? 'bg-slate-100/80 opacity-75' : 'hover:bg-[#F4F0FA]/40'} transition-colors">
+            <td class="px-3.5 py-3 font-bold text-[#5B2C91] tabular-nums whitespace-nowrap">
+              <span class="${isVoid ? 'line-through' : ''}">${D.escapeHtml(eq.codigo_interno)}</span>
+              ${isVoid ? '<span class="ml-1 text-[10px] font-bold px-1 py-0.5 rounded bg-red-100 text-red-700">ANULADO</span>' : ''}
+              ${evCount ? `<span class="ml-1 text-[10px] font-semibold px-1 py-0.5 rounded bg-[#F4F0FA] text-[#5B2C91]">📎 ${evCount}</span>` : ''}
+            </td>
             <td class="px-3.5 py-3">
               <div class="font-semibold text-[#1E1B2E]">${D.escapeHtml(eq.nombre_equipo)}</div>
               <div class="text-xs text-[#5F5B71]">${D.escapeHtml(eq.marca_modelo || '—')} &bull; S/N: <span class="tabular-nums">${D.escapeHtml(eq.numero_serie || '—')}</span></div>
@@ -311,12 +352,16 @@ window.GENIACARE_MODULES = (function () {
               </span>
             </td>
             <td class="px-3.5 py-3 whitespace-nowrap text-right">
-              <button type="button" data-eq-edit="${D.escapeHtml(eq.id)}" class="p-1.5 rounded-lg text-[#5F5B71] hover:text-[#5B2C91] hover:bg-[#F4F0FA]" title="Editar">
+              <button type="button" data-eq-edit="${D.escapeHtml(eq.id)}" class="p-1.5 rounded-lg text-[#5F5B71] hover:text-[#5B2C91] hover:bg-[#F4F0FA]" title="Ver / Editar">
                 <i data-lucide="pencil" class="w-4 h-4"></i>
               </button>
-              <button type="button" data-eq-del="${D.escapeHtml(eq.id)}" class="p-1.5 rounded-lg text-[#5F5B71] hover:text-red-600 hover:bg-red-50" title="Eliminar">
-                <i data-lucide="trash-2" class="w-4 h-4"></i>
-              </button>
+              ${
+                !isVoid && Compliance.canVoid()
+                  ? `<button type="button" data-eq-del="${D.escapeHtml(eq.id)}" class="p-1.5 rounded-lg text-[#5F5B71] hover:text-red-600 hover:bg-red-50" title="Anular (ALCOA+)">
+                      <i data-lucide="ban" class="w-4 h-4"></i>
+                    </button>`
+                  : ''
+              }
             </td>
           </tr>`;
           })
@@ -330,6 +375,7 @@ window.GENIACARE_MODULES = (function () {
   function getFilteredRondas() {
     const q = modState.filters.ronSearch.trim().toLowerCase();
     return modState.rondas.filter((r) => {
+      if (!modState.filters.ronShowAnulados && r.anulado) return false;
       if (q) {
         const hay = [r.codigo, r.area_verificada, r.formato_revisado, r.responsable, r.descripcion_hallazgo]
           .filter(Boolean)
@@ -345,12 +391,13 @@ window.GENIACARE_MODULES = (function () {
   }
 
   function renderRondas() {
-    const total = modState.rondas.length;
+    const activeRondas = modState.rondas.filter((r) => !r.anulado);
+    const total = activeRondas.length;
     let scoreSum = 0;
     let abiertos = 0;
     const areas = new Set(D.AREAS_RONDAS);
 
-    modState.rondas.forEach((r) => {
+    activeRondas.forEach((r) => {
       if (r.area_verificada) areas.add(r.area_verificada);
       if (r.resultado === 'Cumple') scoreSum += 100;
       else if (r.resultado === 'Cumple con observaciones') scoreSum += 70;
@@ -391,9 +438,15 @@ window.GENIACARE_MODULES = (function () {
                 : r.estado === 'En seguimiento'
                 ? 'bg-amber-50 text-amber-800 border-amber-200'
                 : 'bg-[#F4F0FA] text-[#5B2C91] border-[#E2DCEB]';
+            const evCount = Array.isArray(r.evidencias) ? r.evidencias.length : 0;
+            const isVoid = Boolean(r.anulado);
             return `
-          <tr class="border-b border-[#E2DCEB] hover:bg-[#F4F0FA]/40 transition-colors">
-            <td class="px-3.5 py-3 font-bold text-[#5B2C91] tabular-nums whitespace-nowrap">${D.escapeHtml(r.codigo)}</td>
+          <tr class="border-b border-[#E2DCEB] ${isVoid ? 'bg-slate-100/80 opacity-75' : 'hover:bg-[#F4F0FA]/40'} transition-colors">
+            <td class="px-3.5 py-3 font-bold text-[#5B2C91] tabular-nums whitespace-nowrap">
+              <span class="${isVoid ? 'line-through' : ''}">${D.escapeHtml(r.codigo)}</span>
+              ${isVoid ? '<span class="ml-1 text-[10px] font-bold px-1 py-0.5 rounded bg-red-100 text-red-700">ANULADO</span>' : ''}
+              ${evCount ? `<span class="ml-1 text-[10px] font-semibold px-1 py-0.5 rounded bg-[#F4F0FA] text-[#5B2C91]">📎 ${evCount}</span>` : ''}
+            </td>
             <td class="px-3.5 py-3 text-xs tabular-nums whitespace-nowrap">${D.escapeHtml(D.formatDate(r.fecha))}</td>
             <td class="px-3.5 py-3 text-xs font-semibold text-[#1E1B2E]">${D.escapeHtml(r.area_verificada)}</td>
             <td class="px-3.5 py-3 text-xs text-[#1E1B2E] max-w-[200px]">${D.escapeHtml(r.formato_revisado)}</td>
@@ -409,12 +462,16 @@ window.GENIACARE_MODULES = (function () {
               <span class="px-2.5 py-0.5 rounded-full text-xs font-semibold border ${estCls}">${D.escapeHtml(r.estado)}</span>
             </td>
             <td class="px-3.5 py-3 whitespace-nowrap text-right">
-              <button type="button" data-ron-edit="${D.escapeHtml(r.id)}" class="p-1.5 rounded-lg text-[#5F5B71] hover:text-[#5B2C91] hover:bg-[#F4F0FA]" title="Editar">
+              <button type="button" data-ron-edit="${D.escapeHtml(r.id)}" class="p-1.5 rounded-lg text-[#5F5B71] hover:text-[#5B2C91] hover:bg-[#F4F0FA]" title="Ver / Editar">
                 <i data-lucide="pencil" class="w-4 h-4"></i>
               </button>
-              <button type="button" data-ron-del="${D.escapeHtml(r.id)}" class="p-1.5 rounded-lg text-[#5F5B71] hover:text-red-600 hover:bg-red-50" title="Eliminar">
-                <i data-lucide="trash-2" class="w-4 h-4"></i>
-              </button>
+              ${
+                !isVoid && Compliance.canVoid()
+                  ? `<button type="button" data-ron-del="${D.escapeHtml(r.id)}" class="p-1.5 rounded-lg text-[#5F5B71] hover:text-red-600 hover:bg-red-50" title="Anular (ALCOA+)">
+                      <i data-lucide="ban" class="w-4 h-4"></i>
+                    </button>`
+                  : ''
+              }
             </td>
           </tr>`;
           })
@@ -462,6 +519,22 @@ window.GENIACARE_MODULES = (function () {
       ? (item.fecha_recalificacion || '').slice(0, 10)
       : '2028-01-31';
     document.getElementById('cal-f-obs').value = isEdit ? item.observaciones || '' : '';
+    document.getElementById('cal-f-motivo').value = '';
+    modState.modalEvidencias.cal = isEdit && Array.isArray(item.evidencias) ? [...item.evidencias] : [];
+    const locked = isEdit && Compliance.isRecordLocked('calificacion', item);
+    const readOnly = locked || !Compliance.canEditOpen();
+    const banner = document.getElementById('cal-locked-banner');
+    const reopenBtn = document.getElementById('btn-cal-reopen');
+    if (banner) banner.classList.toggle('hidden', !locked);
+    if (reopenBtn) reopenBtn.classList.toggle('hidden', !(locked && !item.anulado && Compliance.canApproveOrReopen()));
+    Compliance.setFormReadOnly(document.getElementById('calificacion-form'), readOnly);
+    Compliance.renderEvidenciasWidget(document.getElementById('cal-evidencias-box'), modState.modalEvidencias.cal, {
+      locked,
+      readOnly: !Compliance.canEditOpen(),
+      modulo: 'calificacion',
+      recordId: isEdit ? item.id : 'nuevo',
+      onChange: (list) => { modState.modalEvidencias.cal = list; }
+    });
     document.getElementById('calificacion-modal').classList.remove('hidden');
   }
 
@@ -503,7 +576,21 @@ window.GENIACARE_MODULES = (function () {
       ? (item.fecha_proximo_vencimiento || '').slice(0, 10)
       : '';
     document.getElementById('eq-f-obs').value = isEdit ? item.observaciones || '' : '';
+    document.getElementById('eq-f-motivo').value = '';
     if (!isEdit) recalcNextCalibrationDate();
+    modState.modalEvidencias.eq = isEdit && Array.isArray(item.evidencias) ? [...item.evidencias] : [];
+    const locked = isEdit && Boolean(item.anulado);
+    const readOnly = locked || !Compliance.canEditOpen();
+    const banner = document.getElementById('eq-locked-banner');
+    if (banner) banner.classList.toggle('hidden', !locked);
+    Compliance.setFormReadOnly(document.getElementById('calibracion-form'), readOnly);
+    Compliance.renderEvidenciasWidget(document.getElementById('eq-evidencias-box'), modState.modalEvidencias.eq, {
+      locked,
+      readOnly: !Compliance.canEditOpen(),
+      modulo: 'calibracion',
+      recordId: isEdit ? item.id : 'nuevo',
+      onChange: (list) => { modState.modalEvidencias.eq = list; }
+    });
     document.getElementById('calibracion-modal').classList.remove('hidden');
   }
 
@@ -550,13 +637,43 @@ window.GENIACARE_MODULES = (function () {
       D.ESTADOS_RONDAS,
       isEdit ? item.estado : 'Abierto'
     );
+    document.getElementById('ron-f-causa-raiz').value = isEdit ? item.causa_raiz || '' : '';
+    document.getElementById('ron-f-capa-resp').value = isEdit ? item.capa_responsable || '' : '';
+    document.getElementById('ron-f-capa-fecha').value = isEdit ? (item.capa_fecha_compromiso || '').slice(0, 10) : '';
+    document.getElementById('ron-f-eficacia-ok').checked = Boolean(isEdit && item.eficacia_verificada);
+    document.getElementById('ron-f-eficacia-notas').value = isEdit ? item.eficacia_notas || '' : '';
+    document.getElementById('ron-f-motivo').value = '';
+    modState.modalEvidencias.ron = isEdit && Array.isArray(item.evidencias) ? [...item.evidencias] : [];
+    const locked = isEdit && Compliance.isRecordLocked('rondas', item);
+    const readOnly = locked || !Compliance.canEditOpen();
+    const banner = document.getElementById('ron-locked-banner');
+    const reopenBtn = document.getElementById('btn-ron-reopen');
+    if (banner) banner.classList.toggle('hidden', !locked);
+    if (reopenBtn) reopenBtn.classList.toggle('hidden', !(locked && !item.anulado && Compliance.canApproveOrReopen()));
+    Compliance.setFormReadOnly(document.getElementById('ronda-form'), readOnly);
+    Compliance.renderEvidenciasWidget(document.getElementById('ron-evidencias-box'), modState.modalEvidencias.ron, {
+      locked,
+      readOnly: !Compliance.canEditOpen(),
+      modulo: 'rondas',
+      recordId: isEdit ? item.id : 'nuevo',
+      onChange: (list) => { modState.modalEvidencias.ron = list; }
+    });
     document.getElementById('ronda-modal').classList.remove('hidden');
   }
 
-  function askDelete(table, id, label) {
-    modState.pendingDelete = { table, id };
+  function askDelete(table, id, label, modulo, codigo) {
+    if (!Compliance.canVoid()) {
+      UI.showToast('Solo Calidad / Admin puede anular o eliminar registros.', 'error');
+      return;
+    }
+    modState.pendingDelete = { table, id, modulo: modulo || table, codigo: codigo || label };
+    document.getElementById('confirm-modal-title').textContent = 'Anular Registro (ALCOA+)';
     document.getElementById('confirm-delete-text').textContent =
-      `¿Estás segura de eliminar "${label}"? Esta acción no se puede deshacer.`;
+      `El registro "${label}" quedará marcado como ANULADO (sin borrado físico) y registrado en la pista de auditoría.`;
+    const yesBtn = document.getElementById('btn-confirm-yes');
+    yesBtn.textContent = 'Sí, anular';
+    yesBtn.className = 'px-4 py-2 rounded-lg bg-red-600 hover:bg-red-700 text-white text-xs font-semibold';
+    document.getElementById('confirm-reason-input').value = '';
     document.getElementById('confirm-modal').classList.remove('hidden');
   }
 
@@ -634,6 +751,14 @@ window.GENIACARE_MODULES = (function () {
       renderPlanCalificacion();
       UI.refreshIcons();
     });
+    const elCalAnul = document.getElementById('cal-show-anulados');
+    if (elCalAnul) {
+      elCalAnul.addEventListener('change', (e) => {
+        modState.filters.calShowAnulados = e.target.checked;
+        renderPlanCalificacion();
+        UI.refreshIcons();
+      });
+    }
     document.getElementById('mp-filter-search').addEventListener('input', (e) => {
       modState.filters.mpSearch = e.target.value;
       renderPlanCalificacion();
@@ -681,6 +806,7 @@ window.GENIACARE_MODULES = (function () {
           rows,
           responsable: modState.responsable,
           logoUrl: modState.logoUrl,
+          docControl: Compliance.getDocControl(modState.config, 'plan_calificacion'),
           orientation: 'landscape'
         });
       } else {
@@ -694,6 +820,7 @@ window.GENIACARE_MODULES = (function () {
           rows,
           responsable: modState.responsable,
           logoUrl: modState.logoUrl,
+          docControl: Compliance.getDocControl(modState.config, 'materias_primas'),
           orientation: 'landscape'
         });
       }
@@ -710,7 +837,7 @@ window.GENIACARE_MODULES = (function () {
       const del = e.target.closest('[data-cal-del]');
       if (del) {
         const item = modState.planCalificacion.find((x) => x.id === del.getAttribute('data-cal-del'));
-        if (item) askDelete('plan_calificacion', item.id, `${item.codigo} - ${item.elemento}`);
+        if (item) askDelete('plan_calificacion', item.id, `${item.codigo} - ${item.elemento}`, 'calificacion', item.codigo);
       }
     });
 
@@ -741,11 +868,34 @@ window.GENIACARE_MODULES = (function () {
         responsables: document.getElementById('cal-f-responsables').value.trim(),
         fecha_recalificacion: document.getElementById('cal-f-recalificacion').value || null,
         estado: document.getElementById('cal-f-estado').value,
-        observaciones: document.getElementById('cal-f-obs').value.trim()
+        observaciones: document.getElementById('cal-f-obs').value.trim(),
+        evidencias: modState.modalEvidencias.cal
       };
+      const motivo = (document.getElementById('cal-f-motivo').value || '').trim();
       try {
-        if (id) await Store.updateRow('plan_calificacion', id, payload);
-        else await Store.createRow('plan_calificacion', payload);
+        if (id) {
+          const oldItem = modState.planCalificacion.find((x) => x.id === id) || null;
+          await Store.updateRow('plan_calificacion', id, payload);
+          await Compliance.recordAudit({
+            modulo: 'calificacion',
+            registroId: id,
+            codigoRegistro: payload.codigo,
+            accion: 'EDICION',
+            motivo: motivo || 'Actualización Plan 2027',
+            anterior: oldItem,
+            nuevo: payload
+          });
+        } else {
+          const created = await Store.createRow('plan_calificacion', payload);
+          await Compliance.recordAudit({
+            modulo: 'calificacion',
+            registroId: created.id,
+            codigoRegistro: payload.codigo,
+            accion: 'CREACION',
+            motivo: 'Nuevo elemento en Plan 2027',
+            nuevo: created
+          });
+        }
         document.getElementById('calificacion-modal').classList.add('hidden');
         await loadAll();
         UI.showToast('Plan 2027 guardado.', 'success');
@@ -753,6 +903,28 @@ window.GENIACARE_MODULES = (function () {
         UI.showToast(err.message || 'Error al guardar.', 'error');
       }
     });
+    const calReopenBtn = document.getElementById('btn-cal-reopen');
+    if (calReopenBtn) {
+      calReopenBtn.addEventListener('click', async () => {
+        const id = document.getElementById('cal-f-id').value;
+        const item = modState.planCalificacion.find((x) => x.id === id);
+        if (!item || !Compliance.canApproveOrReopen()) return;
+        const motivo = window.prompt(`Justificación obligatoria para reabrir ${item.codigo}:`);
+        if (!motivo || !motivo.trim()) return;
+        await Store.updateRow('plan_calificacion', item.id, { estado: 'En Progreso', etapa_actual: 'PQ' });
+        await Compliance.recordAudit({
+          modulo: 'calificacion',
+          registroId: item.id,
+          codigoRegistro: item.codigo,
+          accion: 'REAPERTURA',
+          motivo: motivo.trim()
+        });
+        await loadAll();
+        const updated = modState.planCalificacion.find((x) => x.id === item.id);
+        if (updated) openCalModal(updated);
+        UI.showToast(`${item.codigo} reabierto.`, 'info');
+      });
+    }
     document.getElementById('btn-cal-modal-close').addEventListener('click', () => document.getElementById('calificacion-modal').classList.add('hidden'));
     document.getElementById('btn-cal-modal-cancel').addEventListener('click', () => document.getElementById('calificacion-modal').classList.add('hidden'));
 
@@ -796,6 +968,14 @@ window.GENIACARE_MODULES = (function () {
       renderCalibracion();
       UI.refreshIcons();
     });
+    const elEqAnul = document.getElementById('eq-show-anulados');
+    if (elEqAnul) {
+      elEqAnul.addEventListener('change', (e) => {
+        modState.filters.eqShowAnulados = e.target.checked;
+        renderCalibracion();
+        UI.refreshIcons();
+      });
+    }
     document.getElementById('btn-eq-new').addEventListener('click', () => openEqModal(null));
     document.getElementById('eq-f-ultima').addEventListener('change', recalcNextCalibrationDate);
     document.getElementById('eq-f-freq').addEventListener('input', recalcNextCalibrationDate);
@@ -834,6 +1014,7 @@ window.GENIACARE_MODULES = (function () {
         rows,
         responsable: modState.responsable,
         logoUrl: modState.logoUrl,
+        docControl: Compliance.getDocControl(modState.config, 'calibracion'),
         orientation: 'landscape'
       });
     });
@@ -848,7 +1029,7 @@ window.GENIACARE_MODULES = (function () {
       const del = e.target.closest('[data-eq-del]');
       if (del) {
         const item = modState.calibracion.find((x) => x.id === del.getAttribute('data-eq-del'));
-        if (item) askDelete('calibracion_equipos', item.id, `${item.codigo_interno} - ${item.nombre_equipo}`);
+        if (item) askDelete('calibracion_equipos', item.id, `${item.codigo_interno} - ${item.nombre_equipo}`, 'calibracion', item.codigo_interno);
       }
     });
 
@@ -867,11 +1048,34 @@ window.GENIACARE_MODULES = (function () {
         fecha_ultima_calibracion: document.getElementById('eq-f-ultima').value || null,
         frecuencia_meses: parseInt(document.getElementById('eq-f-freq').value, 10) || 12,
         fecha_proximo_vencimiento: document.getElementById('eq-f-prox').value || null,
-        observaciones: document.getElementById('eq-f-obs').value.trim()
+        observaciones: document.getElementById('eq-f-obs').value.trim(),
+        evidencias: modState.modalEvidencias.eq
       };
+      const motivo = (document.getElementById('eq-f-motivo').value || '').trim();
       try {
-        if (id) await Store.updateRow('calibracion_equipos', id, payload);
-        else await Store.createRow('calibracion_equipos', payload);
+        if (id) {
+          const oldEq = modState.calibracion.find((x) => x.id === id) || null;
+          await Store.updateRow('calibracion_equipos', id, payload);
+          await Compliance.recordAudit({
+            modulo: 'calibracion',
+            registroId: id,
+            codigoRegistro: payload.codigo_interno,
+            accion: 'EDICION',
+            motivo: motivo || 'Actualización de equipo/certificado',
+            anterior: oldEq,
+            nuevo: payload
+          });
+        } else {
+          const created = await Store.createRow('calibracion_equipos', payload);
+          await Compliance.recordAudit({
+            modulo: 'calibracion',
+            registroId: created.id,
+            codigoRegistro: payload.codigo_interno,
+            accion: 'CREACION',
+            motivo: 'Registro de equipo en Metrología',
+            nuevo: created
+          });
+        }
         document.getElementById('calibracion-modal').classList.add('hidden');
         await loadAll();
         UI.showToast('Equipo guardado.', 'success');
@@ -903,6 +1107,14 @@ window.GENIACARE_MODULES = (function () {
       renderRondas();
       UI.refreshIcons();
     });
+    const elRonAnul = document.getElementById('ron-show-anulados');
+    if (elRonAnul) {
+      elRonAnul.addEventListener('change', (e) => {
+        modState.filters.ronShowAnulados = e.target.checked;
+        renderRondas();
+        UI.refreshIcons();
+      });
+    }
     document.getElementById('btn-ron-new').addEventListener('click', () => openRondaModal(null));
 
     document.getElementById('btn-ron-csv').addEventListener('click', () => {
@@ -932,6 +1144,7 @@ window.GENIACARE_MODULES = (function () {
         rows,
         responsable: modState.responsable,
         logoUrl: modState.logoUrl,
+        docControl: Compliance.getDocControl(modState.config, 'rondas_bpm'),
         orientation: 'landscape'
       });
     });
@@ -946,7 +1159,7 @@ window.GENIACARE_MODULES = (function () {
       const del = e.target.closest('[data-ron-del]');
       if (del) {
         const item = modState.rondas.find((x) => x.id === del.getAttribute('data-ron-del'));
-        if (item) askDelete('rondas_verificacion', item.id, `${item.codigo} - ${item.area_verificada}`);
+        if (item) askDelete('rondas_verificacion', item.id, `${item.codigo} - ${item.area_verificada}`, 'rondas', item.codigo);
       }
     });
 
@@ -962,11 +1175,43 @@ window.GENIACARE_MODULES = (function () {
         descripcion_hallazgo: document.getElementById('ron-f-hallazgo').value.trim(),
         accion_correctiva: document.getElementById('ron-f-accion').value.trim(),
         responsable: document.getElementById('ron-f-resp').value.trim(),
-        estado: document.getElementById('ron-f-estado').value
+        estado: document.getElementById('ron-f-estado').value,
+        causa_raiz: document.getElementById('ron-f-causa-raiz').value.trim(),
+        capa_responsable: document.getElementById('ron-f-capa-resp').value.trim(),
+        capa_fecha_compromiso: document.getElementById('ron-f-capa-fecha').value || null,
+        eficacia_verificada: document.getElementById('ron-f-eficacia-ok').checked,
+        eficacia_notas: document.getElementById('ron-f-eficacia-notas').value.trim(),
+        evidencias: modState.modalEvidencias.ron
       };
+      if (payload.estado === 'Cerrado' && payload.resultado === 'No cumple' && !payload.causa_raiz) {
+        UI.showToast('Para cerrar una ronda "No cumple" debes registrar la Causa Raíz (ISO 9001).', 'error');
+        return;
+      }
+      const motivo = (document.getElementById('ron-f-motivo').value || '').trim();
       try {
-        if (id) await Store.updateRow('rondas_verificacion', id, payload);
-        else await Store.createRow('rondas_verificacion', payload);
+        if (id) {
+          const oldRon = modState.rondas.find((x) => x.id === id) || null;
+          await Store.updateRow('rondas_verificacion', id, payload);
+          await Compliance.recordAudit({
+            modulo: 'rondas',
+            registroId: id,
+            codigoRegistro: payload.codigo,
+            accion: 'EDICION',
+            motivo: motivo || 'Actualización de ronda BPM/BPD',
+            anterior: oldRon,
+            nuevo: payload
+          });
+        } else {
+          const created = await Store.createRow('rondas_verificacion', payload);
+          await Compliance.recordAudit({
+            modulo: 'rondas',
+            registroId: created.id,
+            codigoRegistro: payload.codigo,
+            accion: 'CREACION',
+            motivo: 'Registro de ronda BPM/BPD',
+            nuevo: created
+          });
+        }
         document.getElementById('ronda-modal').classList.add('hidden');
         await loadAll();
         UI.showToast('Ronda de verificación guardada.', 'success');
@@ -974,17 +1219,53 @@ window.GENIACARE_MODULES = (function () {
         UI.showToast(err.message || 'Error al guardar ronda.', 'error');
       }
     });
+    const ronReopenBtn = document.getElementById('btn-ron-reopen');
+    if (ronReopenBtn) {
+      ronReopenBtn.addEventListener('click', async () => {
+        const id = document.getElementById('ron-f-id').value;
+        const item = modState.rondas.find((x) => x.id === id);
+        if (!item || !Compliance.canApproveOrReopen()) return;
+        const motivo = window.prompt(`Justificación obligatoria para reabrir ${item.codigo}:`);
+        if (!motivo || !motivo.trim()) return;
+        await Store.updateRow('rondas_verificacion', item.id, { estado: 'En seguimiento' });
+        await Compliance.recordAudit({
+          modulo: 'rondas',
+          registroId: item.id,
+          codigoRegistro: item.codigo,
+          accion: 'REAPERTURA',
+          motivo: motivo.trim()
+        });
+        await loadAll();
+        const updated = modState.rondas.find((x) => x.id === item.id);
+        if (updated) openRondaModal(updated);
+        UI.showToast(`${item.codigo} reabierto.`, 'info');
+      });
+    }
     document.getElementById('btn-ron-modal-close').addEventListener('click', () => document.getElementById('ronda-modal').classList.add('hidden'));
     document.getElementById('btn-ron-modal-cancel').addEventListener('click', () => document.getElementById('ronda-modal').classList.add('hidden'));
   }
 
-  async function confirmPendingDelete() {
+  async function confirmPendingDelete(motivo) {
     if (!modState.pendingDelete) return false;
-    const { table, id } = modState.pendingDelete;
+    const { table, id, modulo, codigo } = modState.pendingDelete;
     modState.pendingDelete = null;
-    await Store.deleteRow(table, id);
+    if (table === 'materias_primas_condiciones') {
+      await Store.deleteRow(table, id);
+    } else {
+      await Store.voidRow(table, id, {
+        motivo: motivo || 'Anulado por Calidad',
+        anulado_por: modState.profile.nombre_completo
+      });
+    }
+    await Compliance.recordAudit({
+      modulo: modulo || table,
+      registroId: id,
+      codigoRegistro: codigo || id,
+      accion: 'ANULACION',
+      motivo: motivo || 'Anulación de registro'
+    });
     await loadAll();
-    UI.showToast('Registro eliminado.', 'info');
+    UI.showToast('Registro anulado y registrado en auditoría.', 'info');
     return true;
   }
 
