@@ -17,28 +17,8 @@ window.GENIACARE_EXPORT = (function () {
 
   function buildPrintLogoHtml(logoUrl) {
     const cleanUrl = (logoUrl || '').trim();
-    const fallbackSvg = `
-      <div style="display:flex;align-items:center;gap:10px;">
-        <svg width="36" height="36" viewBox="0 0 64 64" fill="none" xmlns="http://www.w3.org/2000/svg">
-          <path d="M10 10H26C35 10 41 16 41 25C41 34 35 40 26 40H10V10Z" stroke="#5B2C91" stroke-width="5.5" stroke-linejoin="round"/>
-          <path d="M28 24H44C51 24 55 28 55 34C55 38 52 41 48 42C53 43 56 46 56 51C56 56 51 59 44 59H28V24Z" stroke="#5B2C91" stroke-width="5.5" stroke-linejoin="round"/>
-          <path d="M17 31L26 40L52 14" stroke="#8E54E9" stroke-width="5.2" stroke-linecap="round" stroke-linejoin="round"/>
-          <path d="M44 14H52V22" stroke="#8E54E9" stroke-width="4.5" stroke-linecap="round" stroke-linejoin="round"/>
-        </svg>
-        <div>
-          <div style="font-size:17px;font-weight:800;color:#1E1B2E;letter-spacing:-0.02em;line-height:1;">DB <span style="font-weight:500;color:#5B2C91;">GESTIÓN</span></div>
-          <div style="font-size:8.5px;color:#5F5B71;font-weight:600;letter-spacing:0.12em;">CONTROL · CALIDAD · AMBIENTE</div>
-        </div>
-      </div>`;
-
-    if (!cleanUrl) return fallbackSvg;
-
-    return `
-      <div style="display:flex;align-items:center;gap:10px;">
-        <img src="${D.escapeHtml(cleanUrl)}" alt="DB Gestión" style="height:36px;max-width:160px;object-fit:contain;"
-             onerror="this.style.display='none';this.nextElementSibling.style.display='flex';" />
-        <div style="display:none;align-items:center;gap:10px;">${fallbackSvg}</div>
-      </div>`;
+    const imgSrc = cleanUrl || './assets/brand/db-gestion-logo-horizontal.svg';
+    return `<img src="${D.escapeHtml(imgSrc)}" alt="DB Gestión" style="height:40px;width:auto;max-width:200px;object-fit:contain;" onerror="this.src='./assets/brand/db-gestion-logo-horizontal.svg'" />`;
   }
 
   function triggerPrint(orientation, htmlContent) {
