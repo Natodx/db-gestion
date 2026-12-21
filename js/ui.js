@@ -1,5 +1,5 @@
 /**
- * Renderizado de interfaz: Logo, KPIs, Alerta de Lote, Matriz, Kanban, Modales y Toasts.
+ * Renderizado de interfaz: Logo DB Gestión, KPIs, Alerta de Lote, Matriz, Kanban, Modales y Toasts.
  */
 window.GENIACARE_UI = (function () {
   const D = window.GENIACARE_DEFAULTS;
@@ -14,9 +14,9 @@ window.GENIACARE_UI = (function () {
     const container = document.getElementById('toast-container');
     if (!container) return;
     const colors = {
-      success: 'bg-teal-700 text-white border-teal-800',
+      success: 'bg-emerald-700 text-white border-emerald-800',
       error: 'bg-red-600 text-white border-red-700',
-      info: 'bg-[#0B4F8A] text-white border-[#073660]'
+      info: 'bg-[#5B2C91] text-white border-[#431e6d]'
     };
     const cls = colors[type] || colors.info;
     const el = document.createElement('div');
@@ -29,22 +29,28 @@ window.GENIACARE_UI = (function () {
     }, 3200);
   }
 
-  function renderLogo(containerEl, logoUrl, compact) {
+  function renderLogo(containerEl, logoUrl, compact, subtitleText) {
     if (!containerEl) return;
     const cleanUrl = (logoUrl || '').trim();
-    const size = compact ? 'h-9 w-9' : 'h-11 w-11';
+    const size = compact ? 'h-9 w-9' : 'h-12 w-12';
     const titleSize = compact ? 'text-lg' : 'text-2xl';
+    const subtitle = subtitleText || 'CONTROL · CALIDAD · AMBIENTE';
+
     const fallbackHtml = `
       <div class="flex items-center gap-2.5">
-        <div class="${size} rounded-xl bg-[#0B4F8A] flex items-center justify-center shadow-sm shrink-0 relative">
-          <svg class="w-6 h-6 text-white" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.6" stroke-linecap="round">
-            <path d="M12 5v14M5 12h14"/>
+        <div class="${size} flex items-center justify-center shrink-0">
+          <svg viewBox="0 0 64 64" fill="none" class="w-full h-full">
+            <path d="M10 10H26C35 10 41 16 41 25C41 34 35 40 26 40H10V10Z" stroke="#5B2C91" stroke-width="5.5" stroke-linejoin="round"/>
+            <path d="M28 24H44C51 24 55 28 55 34C55 38 52 41 48 42C53 43 56 46 56 51C56 56 51 59 44 59H28V24Z" stroke="#5B2C91" stroke-width="5.5" stroke-linejoin="round"/>
+            <path d="M17 31L26 40L52 14" stroke="#8E54E9" stroke-width="5.2" stroke-linecap="round" stroke-linejoin="round"/>
+            <path d="M44 14H52V22" stroke="#8E54E9" stroke-width="4.5" stroke-linecap="round" stroke-linejoin="round"/>
           </svg>
-          <span class="absolute -top-1 -right-1 w-3 h-3 rounded-full bg-teal-500 border-2 border-white"></span>
         </div>
         <div class="leading-tight">
-          <div class="${titleSize} font-extrabold tracking-tight text-[#0B4F8A]">GENIACARE</div>
-          <div class="text-[11px] font-medium text-teal-700">Gestión y Matriz de Reclamos</div>
+          <div class="${titleSize} font-display tracking-tight text-[#1E1B2E]">
+            <span class="font-extrabold">DB</span> <span class="font-medium text-[#5B2C91]">GESTIÓN</span>
+          </div>
+          <div class="text-[11px] font-semibold text-[#5F5B71] tracking-wide">${D.escapeHtml(subtitle)}</div>
         </div>
       </div>`;
 
@@ -55,7 +61,7 @@ window.GENIACARE_UI = (function () {
 
     containerEl.innerHTML = `
       <div class="flex items-center gap-2.5">
-        <img src="${D.escapeHtml(cleanUrl)}" alt="Geniacare" class="${compact ? 'h-9' : 'h-11'} max-w-[170px] object-contain"
+        <img src="${D.escapeHtml(cleanUrl)}" alt="DB Gestión" class="${compact ? 'h-9' : 'h-11'} max-w-[180px] object-contain"
              onerror="this.style.display='none';this.nextElementSibling.style.display='flex';" />
         <div style="display:none">${fallbackHtml}</div>
       </div>`;
@@ -102,10 +108,10 @@ window.GENIACARE_UI = (function () {
     if (cardUrgent) {
       if (urgentCases.length > 0) {
         cardUrgent.classList.add('bg-red-50/90', 'border-red-200');
-        cardUrgent.classList.remove('bg-white', 'border-slate-200');
+        cardUrgent.classList.remove('bg-white', 'border-[#E2DCEB]');
       } else {
         cardUrgent.classList.remove('bg-red-50/90', 'border-red-200');
-        cardUrgent.classList.add('bg-white', 'border-slate-200');
+        cardUrgent.classList.add('bg-white', 'border-[#E2DCEB]');
       }
       cardUrgent.classList.toggle('ring-2', activeQuickFilter === 'urgent');
       cardUrgent.classList.toggle('ring-red-400', activeQuickFilter === 'urgent');
@@ -114,7 +120,7 @@ window.GENIACARE_UI = (function () {
     const cardOpen = document.getElementById('kpi-card-open');
     if (cardOpen) {
       cardOpen.classList.toggle('ring-2', activeQuickFilter === 'open');
-      cardOpen.classList.toggle('ring-[#0B4F8A]', activeQuickFilter === 'open');
+      cardOpen.classList.toggle('ring-[#5B2C91]', activeQuickFilter === 'open');
     }
 
     const cardQuality = document.getElementById('kpi-card-quality');
@@ -142,7 +148,7 @@ window.GENIACARE_UI = (function () {
             return `<button type="button" data-lot-filter="${D.escapeHtml(item.lot)}"
               class="inline-flex items-center gap-1.5 px-2.5 py-1 rounded-full text-xs font-semibold border transition ${activeCls}">
               <span>Lote ${D.escapeHtml(item.lot)}</span>
-              <span class="px-1.5 py-0.2 rounded-full bg-red-600/15 text-[11px]">${item.count} casos</span>
+              <span class="px-1.5 py-0.2 rounded-full bg-red-600/15 text-[11px] tabular-nums">${item.count} casos</span>
             </button>`;
           })
           .join('');
@@ -160,12 +166,12 @@ window.GENIACARE_UI = (function () {
 
     if (!reclamos.length) {
       container.innerHTML = `
-        <div class="bg-white border border-slate-200 rounded-xl p-10 text-center">
-          <div class="mx-auto w-12 h-12 rounded-full bg-slate-100 flex items-center justify-center text-slate-400 mb-3">
+        <div class="bg-white border border-[#E2DCEB] rounded-xl p-10 text-center">
+          <div class="mx-auto w-12 h-12 rounded-full bg-[#F4F0FA] flex items-center justify-center text-[#5B2C91] mb-3">
             <i data-lucide="clipboard-list" class="w-6 h-6"></i>
           </div>
-          <h3 class="text-base font-semibold text-slate-800">No hay reclamos que coincidan</h3>
-          <p class="text-sm text-slate-500 mt-1">Ajusta los filtros de búsqueda o registra un nuevo reclamo.</p>
+          <h3 class="text-base font-semibold text-[#1E1B2E]">No hay reclamos que coincidan</h3>
+          <p class="text-sm text-[#5F5B71] mt-1">Ajusta los filtros de búsqueda o registra un nuevo reclamo.</p>
         </div>`;
       refreshIcons();
       return;
@@ -178,34 +184,34 @@ window.GENIACARE_UI = (function () {
         const prioMeta = D.getPrioridadMeta(r.prioridad);
         const estMeta = D.getEstadoMeta(r.estado);
         const isRepeatedLot = repeatedSet.has((r.numero_lote || '').trim().toUpperCase());
-        const rowHighlight = sla.isUrgent ? 'bg-red-50/40 hover:bg-red-50/70' : 'hover:bg-slate-50';
+        const rowHighlight = sla.isUrgent ? 'bg-red-50/40 hover:bg-red-50/70' : 'hover:bg-[#F4F0FA]/50';
 
         return `
-          <tr class="${rowHighlight} border-b border-slate-100 transition-colors">
-            <td class="px-3.5 py-3 whitespace-nowrap">
+          <tr class="${rowHighlight} border-b border-[#E2DCEB] transition-colors">
+            <td class="px-3.5 py-3 whitespace-nowrap tabular-nums">
               <button type="button" data-action="edit" data-id="${D.escapeHtml(r.id)}"
-                class="font-bold text-[#0B4F8A] hover:underline text-left">
+                class="font-bold text-[#5B2C91] hover:text-[#8E54E9] hover:underline text-left">
                 ${D.escapeHtml(r.id_caso)}
               </button>
-              <div class="text-[11px] text-slate-400">${D.escapeHtml(r.canal_ingreso)}</div>
+              <div class="text-[11px] text-[#5F5B71]">${D.escapeHtml(r.canal_ingreso)}</div>
             </td>
-            <td class="px-3.5 py-3 whitespace-nowrap text-xs">
-              <div class="text-slate-700 font-medium">${D.escapeHtml(D.formatDate(r.fecha_ingreso))}</div>
-              <div class="${sla.isUrgent ? 'text-red-600 font-semibold' : 'text-slate-500'}">
+            <td class="px-3.5 py-3 whitespace-nowrap text-xs tabular-nums">
+              <div class="text-[#1E1B2E] font-medium">${D.escapeHtml(D.formatDate(r.fecha_ingreso))}</div>
+              <div class="${sla.isUrgent ? 'text-red-600 font-semibold' : 'text-[#5F5B71]'}">
                 SLA: ${D.escapeHtml(D.formatDate(r.fecha_limite))}
                 ${sla.isUrgent ? `• ${D.escapeHtml(sla.label)}` : ''}
               </div>
             </td>
             <td class="px-3.5 py-3 max-w-[200px]">
-              <div class="font-semibold text-slate-800 truncate" title="${D.escapeHtml(r.cliente_nombre)}">
+              <div class="font-semibold text-[#1E1B2E] truncate" title="${D.escapeHtml(r.cliente_nombre)}">
                 ${D.escapeHtml(r.cliente_nombre)}
               </div>
-              <div class="text-xs text-slate-500 truncate">${D.escapeHtml(r.cliente_contacto || 'Sin contacto')}</div>
+              <div class="text-xs text-[#5F5B71] truncate">${D.escapeHtml(r.cliente_contacto || 'Sin contacto')}</div>
             </td>
             <td class="px-3.5 py-3 whitespace-nowrap">
-              <div class="font-medium text-slate-800">${D.escapeHtml(r.producto)}</div>
+              <div class="font-medium text-[#1E1B2E]">${D.escapeHtml(r.producto)}</div>
               <div class="flex items-center gap-1.5 mt-0.5">
-                <span class="text-xs font-mono px-1.5 py-0.5 rounded bg-slate-100 text-slate-700">
+                <span class="text-xs font-mono tabular-nums px-1.5 py-0.5 rounded bg-[#F4F0FA] text-[#5B2C91]">
                   ${D.escapeHtml(r.numero_lote)}
                 </span>
                 ${
@@ -215,9 +221,9 @@ window.GENIACARE_UI = (function () {
                 }
               </div>
             </td>
-            <td class="px-3.5 py-3 whitespace-nowrap text-xs text-slate-600">
+            <td class="px-3.5 py-3 whitespace-nowrap text-xs text-[#5F5B71]">
               <div>${D.escapeHtml(r.categoria)}</div>
-              <div class="text-slate-400">${D.escapeHtml(r.cantidad_afectada || '—')}</div>
+              <div class="text-[#5F5B71]/80 tabular-nums">${D.escapeHtml(r.cantidad_afectada || '—')}</div>
             </td>
             <td class="px-3.5 py-3 whitespace-nowrap">
               <span class="inline-flex items-center px-2 py-0.5 rounded-full text-xs font-semibold ${prioMeta.badgeClass}">
@@ -229,11 +235,11 @@ window.GENIACARE_UI = (function () {
                 ${D.escapeHtml(r.estado)}
               </span>
             </td>
-            <td class="px-3.5 py-3 whitespace-nowrap text-center">
+            <td class="px-3.5 py-3 whitespace-nowrap text-center tabular-nums">
               <span class="inline-flex items-center justify-center min-w-[36px] px-2 py-0.5 rounded-md text-xs font-bold ${
                 dias >= 7 && !D.isClosedState(r.estado)
                   ? 'bg-amber-50 text-amber-800 border border-amber-200'
-                  : 'bg-slate-100 text-slate-700'
+                  : 'bg-[#F4F0FA] text-[#5B2C91]'
               }">
                 ${dias}d
               </span>
@@ -241,19 +247,19 @@ window.GENIACARE_UI = (function () {
             <td class="px-3.5 py-3 whitespace-nowrap text-right">
               <div class="inline-flex items-center gap-1">
                 <button type="button" data-action="edit" data-id="${D.escapeHtml(r.id)}" title="Ver / Editar"
-                  class="p-1.5 rounded-lg text-slate-600 hover:text-[#0B4F8A] hover:bg-blue-50 transition">
+                  class="p-1.5 rounded-lg text-[#5F5B71] hover:text-[#5B2C91] hover:bg-[#F4F0FA] transition">
                   <i data-lucide="pencil" class="w-4 h-4"></i>
                 </button>
                 <button type="button" data-action="copy" data-id="${D.escapeHtml(r.id)}" title="Copiar resumen WhatsApp/Correo"
-                  class="p-1.5 rounded-lg text-slate-600 hover:text-teal-700 hover:bg-teal-50 transition">
+                  class="p-1.5 rounded-lg text-[#5F5B71] hover:text-[#5B2C91] hover:bg-[#F4F0FA] transition">
                   <i data-lucide="copy" class="w-4 h-4"></i>
                 </button>
                 <button type="button" data-action="print" data-id="${D.escapeHtml(r.id)}" title="Imprimir Ficha del Reclamo"
-                  class="p-1.5 rounded-lg text-slate-600 hover:text-slate-900 hover:bg-slate-100 transition">
+                  class="p-1.5 rounded-lg text-[#5F5B71] hover:text-[#1E1B2E] hover:bg-[#F4F0FA] transition">
                   <i data-lucide="printer" class="w-4 h-4"></i>
                 </button>
                 <button type="button" data-action="delete" data-id="${D.escapeHtml(r.id)}" title="Eliminar"
-                  class="p-1.5 rounded-lg text-slate-500 hover:text-red-600 hover:bg-red-50 transition">
+                  class="p-1.5 rounded-lg text-[#5F5B71] hover:text-red-600 hover:bg-red-50 transition">
                   <i data-lucide="trash-2" class="w-4 h-4"></i>
                 </button>
               </div>
@@ -264,11 +270,11 @@ window.GENIACARE_UI = (function () {
       .join('');
 
     container.innerHTML = `
-      <div class="bg-white border border-slate-200 rounded-xl shadow-sm overflow-hidden">
+      <div class="bg-white border border-[#E2DCEB] rounded-xl shadow-xs overflow-hidden">
         <div class="overflow-x-auto">
           <table class="w-full text-sm text-left border-collapse">
             <thead>
-              <tr class="bg-slate-50 border-b border-slate-200 text-[11px] font-bold uppercase tracking-wider text-slate-500">
+              <tr class="db-table-head text-[11px] font-bold uppercase tracking-wider">
                 <th class="px-3.5 py-3">Caso</th>
                 <th class="px-3.5 py-3">Ingreso / SLA</th>
                 <th class="px-3.5 py-3">Cliente</th>
@@ -308,39 +314,39 @@ window.GENIACARE_UI = (function () {
           ).join('');
 
           return `
-            <div class="kanban-card bg-white border ${sla.isUrgent ? 'border-red-300' : 'border-slate-200'} rounded-lg p-3 shadow-xs"
+            <div class="kanban-card bg-white border ${sla.isUrgent ? 'border-red-300' : 'border-[#E2DCEB]'} rounded-lg p-3 shadow-xs"
                  draggable="true" data-card-id="${D.escapeHtml(r.id)}">
               <div class="flex items-center justify-between gap-2 mb-1.5">
                 <button type="button" data-action="edit" data-id="${D.escapeHtml(r.id)}"
-                  class="text-xs font-bold text-[#0B4F8A] hover:underline">
+                  class="text-xs font-bold text-[#5B2C91] hover:underline tabular-nums">
                   ${D.escapeHtml(r.id_caso)}
                 </button>
                 <span class="px-2 py-0.5 rounded-full text-[11px] font-semibold ${prioMeta.badgeClass}">
                   ${D.escapeHtml(r.prioridad)}
                 </span>
               </div>
-              <div class="text-sm font-semibold text-slate-800 leading-snug mb-1 cursor-pointer"
+              <div class="text-sm font-semibold text-[#1E1B2E] leading-snug mb-1 cursor-pointer"
                    data-action="edit" data-id="${D.escapeHtml(r.id)}">
                 ${D.escapeHtml(r.cliente_nombre)}
               </div>
-              <div class="text-xs text-slate-600 mb-2">
+              <div class="text-xs text-[#5F5B71] mb-2">
                 ${D.escapeHtml(r.producto)} &bull;
-                <span class="font-mono bg-slate-100 px-1 rounded">${D.escapeHtml(r.numero_lote)}</span>
+                <span class="font-mono bg-[#F4F0FA] text-[#5B2C91] px-1 rounded">${D.escapeHtml(r.numero_lote)}</span>
                 ${isRep ? '<span class="ml-1 text-[10px] font-bold text-red-700">(! Lote)</span>' : ''}
               </div>
-              <div class="flex items-center justify-between text-[11px] text-slate-500 pt-2 border-t border-slate-100">
+              <div class="flex items-center justify-between text-[11px] text-[#5F5B71] pt-2 border-t border-[#E2DCEB]/70 tabular-nums">
                 <span class="${sla.isUrgent ? 'text-red-600 font-semibold' : ''}">
                   ${sla.isUrgent ? D.escapeHtml(sla.label) : `SLA ${D.escapeHtml(D.formatDate(r.fecha_limite))}`}
                 </span>
-                <span class="font-semibold text-slate-600">${dias}d</span>
+                <span class="font-semibold text-[#1E1B2E]">${dias}d</span>
               </div>
-              <div class="mt-2 pt-1.5 border-t border-slate-100 flex items-center justify-between gap-2">
+              <div class="mt-2 pt-1.5 border-t border-[#E2DCEB]/70 flex items-center justify-between gap-2">
                 <select data-kanban-status="${D.escapeHtml(r.id)}"
-                  class="text-[11px] bg-slate-50 border border-slate-200 rounded px-1.5 py-1 text-slate-700 w-full focus:outline-none focus:border-[#0B4F8A]">
+                  class="text-[11px] bg-[#FBF9FE] border border-[#E2DCEB] rounded px-1.5 py-1 text-[#1E1B2E] w-full">
                   ${statusOptions}
                 </select>
                 <button type="button" data-action="edit" data-id="${D.escapeHtml(r.id)}" title="Abrir detalle"
-                  class="p-1 text-slate-500 hover:text-[#0B4F8A]">
+                  class="p-1 text-[#5F5B71] hover:text-[#5B2C91]">
                   <i data-lucide="external-link" class="w-3.5 h-3.5"></i>
                 </button>
               </div>
@@ -351,17 +357,17 @@ window.GENIACARE_UI = (function () {
 
       return `
         <div class="kanban-column" data-kanban-col="${D.escapeHtml(est.value)}">
-          <div class="px-3 py-2.5 border-b border-slate-200/80 flex items-center justify-between bg-slate-100/80 rounded-t-xl">
+          <div class="px-3 py-2.5 border-b border-[#E2DCEB] flex items-center justify-between bg-[#F4F0FA] rounded-t-xl">
             <div class="flex items-center gap-2">
               <span class="w-2.5 h-2.5 rounded-full" style="background-color:${est.colorDot}"></span>
-              <span class="text-xs font-bold text-slate-700 uppercase tracking-wide">${D.escapeHtml(est.value)}</span>
+              <span class="text-xs font-bold text-[#1E1B2E] uppercase tracking-wide">${D.escapeHtml(est.value)}</span>
             </div>
-            <span class="text-xs font-bold px-2 py-0.5 rounded-full bg-white text-slate-600 border border-slate-200">
+            <span class="text-xs font-bold px-2 py-0.5 rounded-full bg-white text-[#5B2C91] border border-[#E2DCEB] tabular-nums">
               ${colItems.length}
             </span>
           </div>
           <div class="kanban-cards">
-            ${cardsHtml || '<div class="text-xs text-slate-400 text-center py-6">Sin casos</div>'}
+            ${cardsHtml || '<div class="text-xs text-[#5F5B71] text-center py-6">Sin casos</div>'}
           </div>
         </div>
       `;
@@ -486,10 +492,10 @@ window.GENIACARE_UI = (function () {
     const chips = (items || [])
       .map(
         (item, idx) => `
-        <div class="inline-flex items-center gap-1.5 bg-slate-100 border border-slate-200 rounded-lg px-2.5 py-1 text-xs font-medium text-slate-800">
+        <div class="inline-flex items-center gap-1.5 bg-white border border-[#E2DCEB] rounded-lg px-2.5 py-1 text-xs font-medium text-[#1E1B2E]">
           <span>${D.escapeHtml(item)}</span>
           <button type="button" data-cfg-remove="${D.escapeHtml(key)}" data-cfg-idx="${idx}"
-            class="text-slate-400 hover:text-red-600 transition" title="Quitar opción">
+            class="text-[#5F5B71] hover:text-red-600 transition" title="Quitar opción">
             <i data-lucide="x" class="w-3.5 h-3.5"></i>
           </button>
         </div>`
@@ -497,14 +503,14 @@ window.GENIACARE_UI = (function () {
       .join('');
 
     return `
-      <div class="border border-slate-200 rounded-xl p-3.5 bg-slate-50/50">
-        <div class="text-xs font-bold uppercase tracking-wide text-[#0B4F8A] mb-2">${D.escapeHtml(label)}</div>
-        <div class="flex flex-wrap gap-1.5 mb-2.5">${chips || '<span class="text-xs text-slate-400">Sin opciones</span>'}</div>
+      <div class="border border-[#E2DCEB] rounded-xl p-3.5 bg-[#FBF9FE]">
+        <div class="text-xs font-bold uppercase tracking-wide text-[#5B2C91] mb-2">${D.escapeHtml(label)}</div>
+        <div class="flex flex-wrap gap-1.5 mb-2.5">${chips || '<span class="text-xs text-[#5F5B71]">Sin opciones</span>'}</div>
         <div class="flex gap-2">
           <input type="text" data-cfg-input="${D.escapeHtml(key)}" placeholder="Agregar nueva opción..."
-            class="flex-1 text-xs bg-white border border-slate-300 rounded-lg px-2.5 py-1.5 focus:outline-none focus:border-[#0B4F8A]" />
+            class="flex-1 text-xs bg-white border border-[#E2DCEB] rounded-lg px-2.5 py-1.5" />
           <button type="button" data-cfg-add="${D.escapeHtml(key)}"
-            class="px-3 py-1.5 rounded-lg bg-[#0B4F8A] hover:bg-[#073660] text-white text-xs font-semibold transition">
+            class="px-3 py-1.5 rounded-lg db-btn-primary text-xs font-semibold">
             Agregar
           </button>
         </div>

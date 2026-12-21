@@ -1,15 +1,36 @@
 /**
- * Controlador principal de la SPA Geniacare - Gestión y Matriz de Reclamos.
+ * Controlador principal de la Suite DB Gestión (4 módulos).
  */
 (function () {
   const Store = window.GENIACARE_STORE;
   const UI = window.GENIACARE_UI;
   const D = window.GENIACARE_DEFAULTS;
   const Export = window.GENIACARE_EXPORT;
+  const Modules = window.GENIACARE_MODULES;
+
+  const MODULE_META = {
+    reclamos: {
+      title: 'DB Gestión | Matriz de Reclamos',
+      subtitle: 'DB Reclamos · Geniacare'
+    },
+    calificacion: {
+      title: 'DB Gestión | Plan de Calificación 2027',
+      subtitle: 'DB Calidad · Plan Maestro 2027'
+    },
+    calibracion: {
+      title: 'DB Gestión | Calibración de Equipos',
+      subtitle: 'DB Calidad · Metrología'
+    },
+    rondas: {
+      title: 'DB Gestión | Rondas de Verificación BPM/BPD',
+      subtitle: 'DB Calidad · Rondas BPM/BPD'
+    }
+  };
 
   const state = {
     session: null,
     responsable: 'Damalys Briceño',
+    activeModule: 'reclamos',
     reclamos: [],
     config: JSON.parse(JSON.stringify(D.DEFAULT_LISTS)),
     draftConfig: null,
@@ -20,7 +41,7 @@
       prioridad: '',
       categoria: '',
       producto: '',
-      quick: '', // '' | 'open' | 'urgent' | 'quality'
+      quick: '',
       lot: ''
     },
     sortBy: 'fecha_desc',
@@ -36,8 +57,32 @@
 
   function renderAllLogos() {
     const logoUrl = getLogoUrl();
-    UI.renderLogo(document.getElementById('login-logo'), logoUrl, false);
-    UI.renderLogo(document.getElementById('navbar-logo'), logoUrl, true);
+    const meta = MODULE_META[state.activeModule] || MODULE_META.reclamos;
+    UI.renderLogo(document.getElementById('login-logo'), logoUrl, false, 'CONTROL · CALIDAD · AMBIENTE');
+    UI.renderLogo(document.getElementById('navbar-logo'), logoUrl, true, meta.subtitle);
+  }
+
+  function switchModule(modKey) {
+    if (!MODULE_META[modKey]) return;
+    state.activeModule = modKey;
+    document.title = MODULE_META[modKey].title;
+    renderAllLogos();
+
+    ['reclamos', 'calificacion', 'calibracion', 'rondas'].forEach((key) => {
+      const sec = document.getElementById(`module-${key}`);
+      const btn = document.querySelector(`[data-nav-module="${key}"]`);
+      if (sec) sec.classList.toggle('hidden', key !== modKey);
+      if (btn) {
+        if (key === modKey) {
+          btn.className =
+            'inline-flex items-center gap-2 px-3.5 py-2 rounded-lg text-xs sm:text-sm font-semibold bg-[#5B2C91] text-white shadow-xs transition whitespace-nowrap';
+        } else {
+          btn.className =
+            'inline-flex items-center gap-2 px-3.5 py-2 rounded-lg text-xs sm:text-sm font-semibold text-[#5F5B71] hover:text-[#5B2C91] hover:bg-[#F4F0FA] transition whitespace-nowrap';
+        }
+      }
+    });
+    UI.refreshIcons();
   }
 
   function syncFilterDropdowns() {
@@ -157,8 +202,8 @@
     const btnMatriz = document.getElementById('btn-view-matriz');
     const btnKanban = document.getElementById('btn-view-kanban');
     if (btnMatriz && btnKanban) {
-      const activeCls = 'bg-[#0B4F8A] text-white shadow-xs';
-      const idleCls = 'text-slate-600 hover:text-slate-900 hover:bg-slate-100';
+      const activeCls = 'bg-[#5B2C91] text-white shadow-xs';
+      const idleCls = 'text-[#5F5B71] hover:text-[#1E1B2E] hover:bg-white';
       btnMatriz.className = `inline-flex items-center gap-1.5 px-3 py-1.5 rounded-lg text-xs font-semibold transition ${
         state.viewMode === 'matriz' ? activeCls : idleCls
       }`;
@@ -178,6 +223,15 @@
     renderAllLogos();
     syncFilterDropdowns();
     renderWorkspace();
+
+    if (Modules) {
+      Modules.setContext({
+        responsable: state.responsable,
+        logoUrl: getLogoUrl(),
+        config: state.config
+      });
+      await Modules.loadAll();
+    }
   }
 
   function showLoginView() {
@@ -214,11 +268,11 @@
     } else {
       badge.textContent = 'Supabase Online';
       badge.className =
-        'text-[11px] font-semibold px-2.5 py-0.5 rounded-full bg-teal-50 text-teal-800 border border-teal-200';
+        'text-[11px] font-semibold px-2.5 py-0.5 rounded-full bg-emerald-50 text-emerald-800 border border-emerald-200';
     }
 
     await loadAppData();
-    UI.refreshIcons();
+    switchModule(state.activeModule);
   }
 
   function openConfirmDelete(id) {
@@ -232,6 +286,7 @@
 
   function closeConfirmDelete() {
     state.pendingDeleteId = null;
+    if (Modules) Modules.clearPendingDelete();
     document.getElementById('confirm-modal').classList.add('hidden');
   }
 
@@ -293,6 +348,13 @@
   }
 
   function bindEvents() {
+    // Navegación entre los 4 módulos
+    document.querySelectorAll('[data-nav-module]').forEach((btn) => {
+      btn.addEventListener('click', () => {
+        switchModule(btn.getAttribute('data-nav-module'));
+      });
+    });
+
     // Login
     document.getElementById('login-form').addEventListener('submit', async (e) => {
       e.preventDefault();
@@ -320,7 +382,7 @@
       showLoginView();
     });
 
-    // KPIs clicables
+    // KPIs clicables Reclamos
     document.getElementById('kpi-card-open').addEventListener('click', () => {
       state.filters.quick = state.filters.quick === 'open' ? '' : 'open';
       renderWorkspace();
@@ -334,7 +396,7 @@
       renderWorkspace();
     });
 
-    // Alerta de lote (delegación)
+    // Alerta de lote
     document.getElementById('lote-alert-pills').addEventListener('click', (e) => {
       const btn = e.target.closest('[data-lot-filter]');
       if (!btn) return;
@@ -343,7 +405,7 @@
       renderWorkspace();
     });
 
-    // Filtros y orden
+    // Filtros y orden Reclamos
     document.getElementById('filter-search').addEventListener('input', (e) => {
       state.filters.search = e.target.value;
       renderWorkspace();
@@ -383,7 +445,7 @@
       renderWorkspace();
     });
 
-    // Cambio de vista
+    // Cambio de vista Matriz / Kanban
     document.getElementById('btn-view-matriz').addEventListener('click', () => {
       state.viewMode = 'matriz';
       renderWorkspace();
@@ -393,7 +455,7 @@
       renderWorkspace();
     });
 
-    // Acciones principales
+    // Acciones principales Reclamos
     document.getElementById('btn-new-reclamo').addEventListener('click', () => {
       const nextId = Store.generateNextCaseId(state.reclamos);
       UI.openReclamoModal(null, state.config, nextId);
@@ -506,11 +568,16 @@
       }
     });
 
-    // Confirmación eliminar
+    // Confirmación eliminar (compartida por los 4 módulos)
     document.getElementById('btn-confirm-cancel').addEventListener('click', closeConfirmDelete);
     document.getElementById('btn-confirm-yes').addEventListener('click', async () => {
-      if (!state.pendingDeleteId) return;
       try {
+        if (Modules && Modules.hasPendingDelete()) {
+          await Modules.confirmPendingDelete();
+          closeConfirmDelete();
+          return;
+        }
+        if (!state.pendingDeleteId) return;
         await Store.deleteReclamo(state.pendingDeleteId);
         closeConfirmDelete();
         UI.closeReclamoModal();
@@ -561,6 +628,13 @@
         UI.closeConfigModal();
         renderAllLogos();
         syncFilterDropdowns();
+        if (Modules) {
+          Modules.setContext({
+            responsable: state.responsable,
+            logoUrl: getLogoUrl(),
+            config: state.config
+          });
+        }
         UI.showToast('Configuración guardada correctamente.', 'success');
       } catch (err) {
         UI.showToast(err.message || 'Error al guardar configuración.', 'error');
@@ -580,8 +654,11 @@
         UI.closeReclamoModal();
         UI.closeConfigModal();
         closeConfirmDelete();
+        if (Modules) Modules.closeAllModals();
       }
     });
+
+    if (Modules) Modules.bindEvents();
   }
 
   async function bootstrap() {
