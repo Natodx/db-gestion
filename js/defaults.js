@@ -9,6 +9,74 @@ window.GENIACARE_DEFAULTS = (function () {
     { id: 'gob-3', texto: 'Adaptar nomenclatura de protocolos de cavas y almacenes', completado: false }
   ];
 
+  const CONTROL_DOCUMENTAL_DEFAULT = {
+    ficha_reclamo: {
+      titulo: 'Reporte Oficial de Reclamo',
+      codigo: 'FOR-GC-REC-01',
+      revision: 'Rev. 01',
+      vigencia: '2026-01'
+    },
+    matriz_reclamos: {
+      titulo: 'Matriz de Gestión de Reclamos',
+      codigo: 'FOR-GC-REC-02',
+      revision: 'Rev. 01',
+      vigencia: '2026-01'
+    },
+    plan_calificacion: {
+      titulo: 'Plan Maestro de Calificación 2027',
+      codigo: 'FOR-GC-CAL-01',
+      revision: 'Rev. 01',
+      vigencia: '2026-01'
+    },
+    materias_primas: {
+      titulo: 'Condiciones de Materias Primas',
+      codigo: 'FOR-GC-CAL-02',
+      revision: 'Rev. 01',
+      vigencia: '2026-01'
+    },
+    calibracion: {
+      titulo: 'Inventario y Calibración de Equipos',
+      codigo: 'FOR-GC-MET-01',
+      revision: 'Rev. 01',
+      vigencia: '2026-01'
+    },
+    rondas_bpm: {
+      titulo: 'Rondas de Verificación BPM/BPD',
+      codigo: 'FOR-GC-BPM-01',
+      revision: 'Rev. 01',
+      vigencia: '2026-01'
+    },
+    audit_trail: {
+      titulo: 'Registro de Pista de Auditoría ALCOA+',
+      codigo: 'FOR-GC-AUD-01',
+      revision: 'Rev. 01',
+      vigencia: '2026-01'
+    }
+  };
+
+  const ROLES_DEFINICION = {
+    admin_calidad: {
+      label: 'Calidad / Admin',
+      badgeClass: 'bg-[#F4F0FA] text-[#5B2C91] border border-[#5B2C91]/30',
+      description: 'Acceso total: crear, editar, aprobar, reabrir, anular y configurar sistema.'
+    },
+    regente_aprobador: {
+      label: 'Regente / Aprobador',
+      badgeClass: 'bg-emerald-50 text-emerald-700 border border-emerald-200',
+      description: 'Crear, editar, aprobar, cerrar y reabrir registros cerrados con justificación.'
+    },
+    analista_operador: {
+      label: 'Analista / Operador',
+      badgeClass: 'bg-sky-50 text-sky-700 border border-sky-200',
+      description: 'Crear y editar registros abiertos; no puede reabrir cerrados ni anular.'
+    },
+    auditor_lectura: {
+      label: 'Auditor / Solo Lectura',
+      badgeClass: 'bg-slate-100 text-slate-700 border border-slate-300',
+      description: 'Solo lectura, consulta de pista de auditoría, exportación CSV e impresión PDF.'
+    }
+  };
+
   const DEFAULT_LISTS = {
     productos: ['Venda de Yeso', 'Guata', 'Mentol', 'Otro'],
     canales: ['WhatsApp', 'Correo', 'Teléfono', 'Representante de Ventas'],
@@ -30,7 +98,8 @@ window.GENIACARE_DEFAULTS = (function () {
     branding: {
       logoUrl: ''
     },
-    comite_gobernanza: COMITE_GOBERNANZA_DEFAULT
+    comite_gobernanza: COMITE_GOBERNANZA_DEFAULT,
+    control_documental: CONTROL_DOCUMENTAL_DEFAULT
   };
 
   const PRIORIDADES = [
@@ -325,7 +394,7 @@ window.GENIACARE_DEFAULTS = (function () {
         numero_certificado: 'MC-2026-119',
         fecha_ultima_calibracion: daysOffsetDateOnly(-350),
         frecuencia_meses: 12,
-        fecha_proximo_vencimiento: daysOffsetDateOnly(15),
+        fecha_proximo_vencimiento: daysOffsetDateOnly(15), // Por vencer (<30d)
         observaciones: 'Programar retiro para recalibración anual.'
       },
       {
@@ -340,7 +409,7 @@ window.GENIACARE_DEFAULTS = (function () {
         numero_certificado: 'SEN-2025-882',
         fecha_ultima_calibracion: daysOffsetDateOnly(-380),
         frecuencia_meses: 12,
-        fecha_proximo_vencimiento: daysOffsetDateOnly(-15),
+        fecha_proximo_vencimiento: daysOffsetDateOnly(-15), // Vencido
         observaciones: 'Uso restringido hasta renovar certificado.'
       },
       {
@@ -522,6 +591,8 @@ window.GENIACARE_DEFAULTS = (function () {
 
   return {
     COMITE_GOBERNANZA_DEFAULT,
+    CONTROL_DOCUMENTAL_DEFAULT,
+    ROLES_DEFINICION,
     DEFAULT_LISTS,
     PRIORIDADES,
     ESTADOS,

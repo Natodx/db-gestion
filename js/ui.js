@@ -170,15 +170,25 @@ window.GENIACARE_UI = (function () {
         const prioMeta = D.getPrioridadMeta(r.prioridad);
         const estMeta = D.getEstadoMeta(r.estado);
         const isRepeatedLot = repeatedSet.has((r.numero_lote || '').trim().toUpperCase());
-        const rowHighlight = sla.isUrgent ? 'bg-red-50/40 hover:bg-red-50/70' : 'hover:bg-[#F4F0FA]/50';
+        const evCount = Array.isArray(r.evidencias) ? r.evidencias.length : 0;
+        const isVoid = Boolean(r.anulado);
+        const rowHighlight = isVoid
+          ? 'bg-slate-100/80 opacity-75'
+          : sla.isUrgent
+          ? 'bg-red-50/40 hover:bg-red-50/70'
+          : 'hover:bg-[#F4F0FA]/50';
 
         return `
           <tr class="${rowHighlight} border-b border-[#E2DCEB] transition-colors">
             <td class="px-3.5 py-3 whitespace-nowrap tabular-nums">
-              <button type="button" data-action="edit" data-id="${D.escapeHtml(r.id)}"
-                class="font-bold text-[#5B2C91] hover:text-[#8E54E9] hover:underline text-left">
-                ${D.escapeHtml(r.id_caso)}
-              </button>
+              <div class="flex items-center gap-1.5">
+                <button type="button" data-action="edit" data-id="${D.escapeHtml(r.id)}"
+                  class="font-bold text-[#5B2C91] hover:text-[#8E54E9] hover:underline text-left ${isVoid ? 'line-through' : ''}">
+                  ${D.escapeHtml(r.id_caso)}
+                </button>
+                ${isVoid ? '<span class="text-[10px] font-bold px-1.5 py-0.5 rounded bg-red-100 text-red-700 border border-red-200">ANULADO</span>' : ''}
+                ${evCount ? `<span title="${evCount} evidencia(s) adjunta(s)" class="text-[10px] font-semibold px-1.5 py-0.5 rounded bg-[#F4F0FA] text-[#5B2C91] border border-[#E2DCEB]">📎 ${evCount}</span>` : ''}
+              </div>
               <div class="text-[11px] text-[#5F5B71]">${D.escapeHtml(r.canal_ingreso)}</div>
             </td>
             <td class="px-3.5 py-3 whitespace-nowrap text-xs tabular-nums">
@@ -244,10 +254,14 @@ window.GENIACARE_UI = (function () {
                   class="p-1.5 rounded-lg text-[#5F5B71] hover:text-[#1E1B2E] hover:bg-[#F4F0FA] transition">
                   <i data-lucide="printer" class="w-4 h-4"></i>
                 </button>
-                <button type="button" data-action="delete" data-id="${D.escapeHtml(r.id)}" title="Eliminar"
-                  class="p-1.5 rounded-lg text-[#5F5B71] hover:text-red-600 hover:bg-red-50 transition">
-                  <i data-lucide="trash-2" class="w-4 h-4"></i>
-                </button>
+                ${
+                  !isVoid && window.GENIACARE_COMPLIANCE && window.GENIACARE_COMPLIANCE.canVoid()
+                    ? `<button type="button" data-action="delete" data-id="${D.escapeHtml(r.id)}" title="Anular (ALCOA+)"
+                        class="p-1.5 rounded-lg text-[#5F5B71] hover:text-red-600 hover:bg-red-50 transition">
+                        <i data-lucide="ban" class="w-4 h-4"></i>
+                      </button>`
+                    : ''
+                }
               </div>
             </td>
           </tr>
@@ -293,6 +307,7 @@ window.GENIACARE_UI = (function () {
           const sla = D.getSlaStatus(r.fecha_limite, r.estado);
           const prioMeta = D.getPrioridadMeta(r.prioridad);
           const isRep = repeatedSet.has((r.numero_lote || '').trim().toUpperCase());
+          const evCount = Array.isArray(r.evidencias) ? r.evidencias.length : 0;
 
           const statusOptions = D.ESTADOS.map(
             (opt) =>
@@ -304,9 +319,10 @@ window.GENIACARE_UI = (function () {
                  draggable="true" data-card-id="${D.escapeHtml(r.id)}">
               <div class="flex items-center justify-between gap-2 mb-1.5">
                 <button type="button" data-action="edit" data-id="${D.escapeHtml(r.id)}"
-                  class="text-xs font-bold text-[#5B2C91] hover:underline tabular-nums">
+                  class="text-xs font-bold text-[#5B2C91] hover:underline tabular-nums ${r.anulado ? 'line-through' : ''}">
                   ${D.escapeHtml(r.id_caso)}
                 </button>
+                ${evCount ? `<span class="text-[10px] font-semibold text-[#5B2C91]">📎 ${evCount}</span>` : ''}
                 <span class="px-2 py-0.5 rounded-full text-[11px] font-semibold ${prioMeta.badgeClass}">
                   ${D.escapeHtml(r.prioridad)}
                 </span>
@@ -465,6 +481,18 @@ window.GENIACARE_UI = (function () {
       : '';
     document.getElementById('f-descripcion').value = isEdit ? reclamo.descripcion_reclamo || '' : '';
     document.getElementById('f-notas').value = isEdit ? reclamo.notas_internas || '' : '';
+
+    document.getElementById('f-causa-raiz').value = isEdit ? reclamo.causa_raiz || '' : '';
+    document.getElementById('f-accion-preventiva').value = isEdit ? reclamo.accion_preventiva || '' : '';
+    document.getElementById('f-capa-responsable').value = isEdit ? reclamo.capa_responsable || '' : '';
+    document.getElementById('f-capa-fecha').value = isEdit ? (reclamo.capa_fecha_compromiso || '').slice(0, 10) : '';
+    document.getElementById('f-eficacia-fecha').value = isEdit ? (reclamo.eficacia_fecha || '').slice(0, 10) : '';
+    document.getElementById('f-eficacia-verificada').checked = Boolean(isEdit && reclamo.eficacia_verificada);
+    document.getElementById('f-eficacia-notas').value = isEdit ? reclamo.eficacia_notas || '' : '';
+    const motivoBox = document.getElementById('rec-motivo-box');
+    const motivoInp = document.getElementById('f-motivo-cambio');
+    if (motivoBox) motivoBox.classList.toggle('hidden', !isEdit);
+    if (motivoInp) motivoInp.value = '';
 
     modal.classList.remove('hidden');
     refreshIcons();

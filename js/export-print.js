@@ -39,7 +39,23 @@ window.GENIACARE_EXPORT = (function () {
     }, 80);
   }
 
-  function printFichaReclamo(reclamo, responsable, logoUrl) {
+  function buildDocControlHeaderHtml(docControl, responsable, ahora) {
+    const dc = docControl || {
+      codigo: 'FOR-GC-001',
+      revision: 'Rev. 01',
+      vigencia: '2026-01'
+    };
+    return `
+      <div style="text-align:right;border:1px solid #E2DCEB;border-radius:6px;padding:4px 8px;background:#FBF9FE;font-size:8.5px;line-height:1.35;">
+        <div style="font-weight:800;color:#5B2C91;">${D.escapeHtml(dc.codigo)} &bull; ${D.escapeHtml(dc.revision)}</div>
+        <div style="color:#5F5B71;">Vigencia: ${D.escapeHtml(dc.vigencia)}</div>
+        <div style="color:#1E1B2E;">Emitido: ${D.escapeHtml(ahora)}</div>
+        <div style="color:#5F5B71;">Resp.: ${D.escapeHtml(responsable || 'Damalys Briceño')}</div>
+      </div>
+    `;
+  }
+
+  function printFichaReclamo(reclamo, responsable, logoUrl, docControl) {
     if (!reclamo) return;
     const diasAbiertos = D.calcDiasAbiertos(
       reclamo.fecha_ingreso,
@@ -54,6 +70,19 @@ window.GENIACARE_EXPORT = (function () {
       hour: '2-digit',
       minute: '2-digit'
     });
+    const evidencias = Array.isArray(reclamo.evidencias) ? reclamo.evidencias : [];
+    const evHtml = evidencias.length
+      ? evidencias
+          .map(
+            (ev) =>
+              `&bull; ${D.escapeHtml(ev.name)} (${D.escapeHtml(D.formatDateTime(ev.uploaded_at))} — ${D.escapeHtml(ev.uploaded_by || 'Usuario')})`
+          )
+          .join('<br/>')
+      : 'Sin evidencias adjuntas.';
+
+    const anuladoBanner = reclamo.anulado
+      ? `<div style="margin-bottom:8px;padding:6px 10px;border:1px solid #dc2626;background:#fef2f2;color:#991b1b;font-size:10px;font-weight:700;">REGISTRO ANULADO (${D.escapeHtml(D.formatDateTime(reclamo.anulado_en))} por ${D.escapeHtml(reclamo.anulado_por || 'Calidad')}): ${D.escapeHtml(reclamo.motivo_anulacion || 'Sin motivo')}</div>`
+      : '';
 
     const html = `
       <div class="print-ficha-doc">
@@ -61,13 +90,11 @@ window.GENIACARE_EXPORT = (function () {
           ${buildPrintLogoHtml(logoUrl)}
           <div style="text-align:center;">
             <div style="font-size:13px;font-weight:800;color:#5B2C91;">DB RECLAMOS · GENIACARE</div>
-            <div style="font-size:11px;font-weight:700;color:#1E1B2E;">REPORTE DE RECLAMO ${D.escapeHtml(reclamo.id_caso)}</div>
+            <div style="font-size:11px;font-weight:700;color:#1E1B2E;">REPORTE DE RECLAMO ${D.escapeHtml(reclamo.id_caso)}${reclamo.anulado ? ' [ANULADO]' : ''}</div>
           </div>
-          <div style="text-align:right;">
-            <div style="font-size:9px;color:#5F5B71;">Emitido: ${D.escapeHtml(ahora)}</div>
-            <div style="font-size:9px;color:#5F5B71;">Resp.: ${D.escapeHtml(responsable || 'Damalys Briceño')}</div>
-          </div>
+          ${buildDocControlHeaderHtml(docControl, responsable, ahora)}
         </div>
+        ${anuladoBanner}
 
         <div class="print-section-title">1. Datos Generales del Caso</div>
         <div class="print-grid-2">
@@ -131,7 +158,30 @@ window.GENIACARE_EXPORT = (function () {
         <div class="print-section-title">4. Notas Internas y Seguimiento</div>
         <div class="print-text-box">${D.escapeHtml(reclamo.notas_internas || 'Sin notas internas registradas.')}</div>
 
-        <div class="print-section-title">5. Resolución Final</div>
+        <div class="print-section-title">5. Análisis de Causa Raíz y CAPA (ISO 9001 Cláusula 10.2)</div>
+        <div class="print-grid-2" style="margin-bottom:6px;">
+          <div class="print-field">
+            <span class="print-field-label">Causa Raíz</span>
+            <span class="print-field-value">${D.escapeHtml(reclamo.causa_raiz || 'No registrada')}</span>
+          </div>
+          <div class="print-field">
+            <span class="print-field-label">Acción Correctiva / Preventiva</span>
+            <span class="print-field-value">${D.escapeHtml(reclamo.accion_preventiva || 'No registrada')}</span>
+          </div>
+          <div class="print-field">
+            <span class="print-field-label">Responsable CAPA / Fecha Compromiso</span>
+            <span class="print-field-value">${D.escapeHtml(reclamo.capa_responsable || '—')} &bull; ${D.escapeHtml(D.formatDate(reclamo.capa_fecha_compromiso))}</span>
+          </div>
+          <div class="print-field">
+            <span class="print-field-label">Verificación de Eficacia</span>
+            <span class="print-field-value">${reclamo.eficacia_verificada ? 'Eficacia Verificada' : 'Pendiente'} (${D.escapeHtml(D.formatDate(reclamo.eficacia_fecha))})${reclamo.eficacia_notas ? ' — ' + D.escapeHtml(reclamo.eficacia_notas) : ''}</span>
+          </div>
+        </div>
+
+        <div class="print-section-title">6. Evidencias Adjuntas (${evidencias.length})</div>
+        <div class="print-text-box" style="min-height:24px;">${evHtml}</div>
+
+        <div class="print-section-title">7. Resolución Final</div>
         <div class="print-text-box" style="min-height:28px;"><strong>Dictamen / Acción:</strong> ${D.escapeHtml(reclamo.resolucion_final || 'Pendiente')}</div>
 
         <div class="print-signatures">
@@ -154,7 +204,7 @@ window.GENIACARE_EXPORT = (function () {
     triggerPrint('portrait', html);
   }
 
-  function printMatrizActual(reclamos, filterSummary, responsable, logoUrl) {
+  function printMatrizActual(reclamos, filterSummary, responsable, logoUrl, docControl) {
     const columns = [
       'ID Caso', 'Ingreso', 'Límite SLA', 'Cliente', 'Producto',
       'Lote', 'Cantidad', 'Categoría', 'Prioridad', 'Estado', 'Días', 'Resolución'
@@ -162,7 +212,7 @@ window.GENIACARE_EXPORT = (function () {
     const rows = (reclamos || []).map((r) => {
       const dias = D.calcDiasAbiertos(r.fecha_ingreso, r.estado, r.updated_at);
       return [
-        r.id_caso,
+        r.id_caso + (r.anulado ? ' [ANULADO]' : ''),
         D.formatDate(r.fecha_ingreso),
         D.formatDate(r.fecha_limite),
         r.cliente_nombre,
@@ -183,11 +233,12 @@ window.GENIACARE_EXPORT = (function () {
       rows,
       responsable,
       logoUrl,
+      docControl,
       orientation: 'landscape'
     });
   }
 
-  function printTableReport({ moduleTitle, subtitle, columns, rows, responsable, logoUrl, orientation }) {
+  function printTableReport({ moduleTitle, subtitle, columns, rows, responsable, logoUrl, docControl, orientation }) {
     const ahora = new Date().toLocaleString('es-VE', {
       day: '2-digit',
       month: '2-digit',
@@ -214,10 +265,7 @@ window.GENIACARE_EXPORT = (function () {
             <div style="font-size:13px;font-weight:800;color:#5B2C91;">${D.escapeHtml(moduleTitle)}</div>
             <div style="font-size:9.5px;color:#5F5B71;">${D.escapeHtml(subtitle || '')}</div>
           </div>
-          <div style="text-align:right;">
-            <div style="font-size:9.5px;color:#1E1B2E;font-weight:600;">Resp.: ${D.escapeHtml(responsable || 'Damalys Briceño')}</div>
-            <div style="font-size:9px;color:#5F5B71;">Emitido: ${D.escapeHtml(ahora)}</div>
-          </div>
+          ${buildDocControlHeaderHtml(docControl, responsable, ahora)}
         </div>
 
         <table class="print-matriz-table">
@@ -338,10 +386,34 @@ window.GENIACARE_EXPORT = (function () {
     return ok;
   }
 
+  function printAuditTrailReport(entries, filterSummary, responsable, logoUrl, docControl) {
+    const columns = ['Fecha / Hora', 'Usuario', 'Rol', 'Módulo', 'Registro', 'Acción', 'Motivo'];
+    const rows = (entries || []).map((e) => [
+      D.formatDateTime(e.created_at),
+      e.usuario_nombre,
+      (D.ROLES_DEFINICION[e.usuario_rol] && D.ROLES_DEFINICION[e.usuario_rol].label) || e.usuario_rol,
+      e.modulo,
+      e.codigo_registro || e.registro_id || '—',
+      e.accion,
+      e.motivo || '—'
+    ]);
+    printTableReport({
+      moduleTitle: 'DB GESTIÓN · PISTA DE AUDITORÍA INMUTABLE (ALCOA+)',
+      subtitle: `${filterSummary || 'Todos los eventos'} | Total: ${rows.length}`,
+      columns,
+      rows,
+      responsable,
+      logoUrl,
+      docControl,
+      orientation: 'landscape'
+    });
+  }
+
   return {
     printFichaReclamo,
     printMatrizActual,
     printTableReport,
+    printAuditTrailReport,
     exportGenericCSV,
     exportCSV,
     copyResumenTexto

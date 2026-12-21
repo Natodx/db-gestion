@@ -11,7 +11,9 @@ window.GENIACARE_STORE = (function () {
     plan_calificacion: 'db_gestion_demo_plan_cal_v1',
     materias_primas_condiciones: 'db_gestion_demo_mp_cond_v1',
     calibracion_equipos: 'db_gestion_demo_calibracion_v1',
-    rondas_verificacion: 'db_gestion_demo_rondas_v1'
+    rondas_verificacion: 'db_gestion_demo_rondas_v1',
+    audit_trail: 'db_gestion_demo_audit_v1',
+    perfiles_usuarios: 'db_gestion_demo_perfiles_v1'
   };
 
   let supabaseClient = null;
@@ -56,6 +58,23 @@ window.GENIACARE_STORE = (function () {
     }
     if (!localStorage.getItem(LS_KEYS.rondas_verificacion)) {
       localStorage.setItem(LS_KEYS.rondas_verificacion, JSON.stringify(D.buildDemoRondas()));
+    }
+    if (!localStorage.getItem(LS_KEYS.perfiles_usuarios)) {
+      localStorage.setItem(
+        LS_KEYS.perfiles_usuarios,
+        JSON.stringify([
+          {
+            id: 'demo-user-damalys',
+            email: 'Damabrilu@gmail.com',
+            nombre_completo: 'Damalys Briceño',
+            rol: 'admin_calidad',
+            activo: true
+          }
+        ])
+      );
+    }
+    if (!localStorage.getItem(LS_KEYS.audit_trail)) {
+      localStorage.setItem(LS_KEYS.audit_trail, JSON.stringify([]));
     }
   }
 
@@ -363,6 +382,244 @@ window.GENIACARE_STORE = (function () {
     localStorage.setItem(LS_KEYS.rondas_verificacion, JSON.stringify(D.buildDemoRondas()));
   }
 
+  // ==========================================================================
+  // PERFILES DE USUARIO Y ROLES BPM
+  // ==========================================================================
+  async function fetchCurrentProfile(session) {
+    const email = (session && session.user && session.user.email) || 'Damabrilu@gmail.com';
+    const nombre = getDisplayNameFromSession(session);
+    const uid = (session && session.user && session.user.id) || 'demo-user-damalys';
+
+    if (demoMode) {
+      seedDemoIfNeeded();
+      const list = JSON.parse(localStorage.getItem(LS_KEYS.perfiles_usuarios) || '[]');
+      let found = list.find((p) => p.id === uid || (p.email || '').toLowerCase() === email.toLowerCase());
+      if (!found) {
+        found = { id: uid, email, nombre_completo: nombre, rol: 'admin_calidad', activo: true };
+        list.push(found);
+        localStorage.setItem(LS_KEYS.perfiles_usuarios, JSON.stringify(list));
+      }
+      return found;
+    }
+
+    const { data: existing, error: selErr } = await supabaseClient
+      .from('perfiles_usuarios')
+      .select('*')
+      .eq('id', uid)
+      .maybeSingle();
+    if (selErr) {
+      return { id: uid, email, nombre_completo: nombre, rol: 'admin_calidad', activo: true };
+    }
+    if (existing) return existing;
+
+    const isDefaultAdmin = email.trim().toLowerCase() === 'damabrilu@gmail.com';
+    const nuevoPerfil = {
+      id: uid,
+      email,
+      nombre_completo: nombre,
+      rol: isDefaultAdmin ? 'admin_calidad' : 'analista_operador',
+      activo: true
+    };
+    const { data: inserted, error: insErr } = await supabaseClient
+      .from('perfiles_usuarios')
+      .upsert([nuevoPerfil], { onConflict: 'id' })
+      .select()
+      .single();
+    if (insErr) return nuevoPerfil;
+    return inserted;
+  }
+
+  async function fetchAllProfiles() {
+    if (demoMode) {
+      seedDemoIfNeeded();
+      return JSON.parse(localStorage.getItem(LS_KEYS.perfiles_usuarios) || '[]');
+    }
+    const { data, error } = await supabaseClient
+      .from('perfiles_usuarios')
+      .select('*')
+      .order('created_at', { ascending: true });
+    if (error) throw error;
+    return data || [];
+  }
+
+  async function updateProfileRole(id, rol) {
+    if (demoMode) {
+      const list = await fetchAllProfiles();
+      const idx = list.findIndex((p) => p.id === id);
+      if (idx !== -1) {
+        list[idx].rol = rol;
+        localStorage.setItem(LS_KEYS.perfiles_usuarios, JSON.stringify(list));
+        return list[idx];
+      }
+      return null;
+    }
+    const { data, error } = await supabaseClient
+      .from('perfiles_usuarios')
+      .update({ rol })
+      .eq('id', id)
+      .select()
+      .single();
+    if (error) throw error;
+    return data;
+  }
+
+  async function setDemoRole(rol) {
+    if (!demoMode) return null;
+    const list = await fetchAllProfiles();
+    if (list.length) {
+      list[0].rol = rol;
+      localStorage.setItem(LS_KEYS.perfiles_usuarios, JSON.stringify(list));
+      return list[0];
+    }
+    return null;
+  }
+
+  // ==========================================================================
+  // PISTA DE AUDITORÍA INMUTABLE (ALCOA+)
+  // ==========================================================================
+  async function logAudit(entry) {
+    const clean = {
+      usuario_email: entry.usuario_email || 'Damabrilu@gmail.com',
+      usuario_nombre: entry.usuario_nombre || 'Damalys Briceño',
+      usuario_rol: entry.usuario_rol || 'admin_calidad',
+      modulo: entry.modulo || 'sistema',
+      registro_id: entry.registro_id ? String(entry.registro_id) : null,
+      codigo_registro: entry.codigo_registro || null,
+      accion: entry.accion || 'EDICION',
+      motivo: entry.motivo || null,
+      datos_anteriores: entry.datos_anteriores || null,
+      datos_nuevos: entry.datos_nuevos || null
+    };
+
+    if (demoMode) {
+      seedDemoIfNeeded();
+      const list = JSON.parse(localStorage.getItem(LS_KEYS.audit_trail) || '[]');
+      list.unshift({
+        id: `aud-${Date.now()}-${Math.random().toString(36).slice(2, 6)}`,
+        created_at: new Date().toISOString(),
+        ...clean
+      });
+      localStorage.setItem(LS_KEYS.audit_trail, JSON.stringify(list.slice(0, 500)));
+      return true;
+    }
+
+    const { error } = await supabaseClient.from('audit_trail').insert([clean]);
+    if (error) {
+      console.warn('Error registrando audit_trail:', error.message);
+      return false;
+    }
+    return true;
+  }
+
+  async function fetchAuditTrail(limit) {
+    const max = limit || 300;
+    if (demoMode) {
+      seedDemoIfNeeded();
+      const list = JSON.parse(localStorage.getItem(LS_KEYS.audit_trail) || '[]');
+      return list.slice(0, max);
+    }
+    const { data, error } = await supabaseClient
+      .from('audit_trail')
+      .select('*')
+      .order('created_at', { ascending: false })
+      .limit(max);
+    if (error) throw error;
+    return data || [];
+  }
+
+  // ==========================================================================
+  // ANULACIÓN LÓGICA (NO BORRADO ALCOA+)
+  // ==========================================================================
+  async function voidRow(tableName, id, { motivo, anulado_por }) {
+    const payload = {
+      anulado: true,
+      motivo_anulacion: motivo,
+      anulado_por: anulado_por || 'Damalys Briceño',
+      anulado_en: new Date().toISOString()
+    };
+    if (tableName === 'reclamos') {
+      return updateReclamo(id, payload);
+    }
+    return updateRow(tableName, id, payload);
+  }
+
+  // ==========================================================================
+  // EVIDENCIAS ADJUNTAS (SUPABASE STORAGE / DEMO DATAURL)
+  // ==========================================================================
+  function readFileAsDataUrl(file) {
+    return new Promise((resolve, reject) => {
+      const reader = new FileReader();
+      reader.onload = () => resolve(reader.result);
+      reader.onerror = () => reject(new Error('No se pudo leer el archivo.'));
+      reader.readAsDataURL(file);
+    });
+  }
+
+  async function uploadEvidencia(modulo, recordId, file, uploadedBy) {
+    if (!file) throw new Error('Archivo no válido.');
+    const safeName = file.name.replace(/[^a-zA-Z0-9._-]/g, '_');
+    const evId = `ev-${Date.now()}-${Math.random().toString(36).slice(2, 6)}`;
+
+    if (demoMode) {
+      if (file.size > 1.5 * 1024 * 1024) {
+        throw new Error('En Modo Demo el límite por archivo es 1.5 MB.');
+      }
+      const dataUrl = await readFileAsDataUrl(file);
+      return {
+        id: evId,
+        name: file.name,
+        type: file.type || 'application/octet-stream',
+        size: file.size,
+        url: dataUrl,
+        path: '',
+        uploaded_at: new Date().toISOString(),
+        uploaded_by: uploadedBy || 'Damalys Briceño'
+      };
+    }
+
+    if (file.size > 10 * 1024 * 1024) {
+      throw new Error('El archivo supera el límite de 10 MB.');
+    }
+    const folder = `${modulo}/${recordId || 'nuevo'}`;
+    const path = `${folder}/${Date.now()}_${safeName}`;
+    const { error } = await supabaseClient.storage
+      .from('evidencias')
+      .upload(path, file, { upsert: false, contentType: file.type || undefined });
+    if (error) throw error;
+
+    return {
+      id: evId,
+      name: file.name,
+      type: file.type || 'application/octet-stream',
+      size: file.size,
+      path,
+      uploaded_at: new Date().toISOString(),
+      uploaded_by: uploadedBy || 'Damalys Briceño'
+    };
+  }
+
+  async function getEvidenciaUrl(evidencia) {
+    if (!evidencia) return null;
+    if (evidencia.url) return evidencia.url;
+    if (demoMode || !evidencia.path) return null;
+    const { data, error } = await supabaseClient.storage
+      .from('evidencias')
+      .createSignedUrl(evidencia.path, 3600);
+    if (error) throw error;
+    return data && data.signedUrl ? data.signedUrl : null;
+  }
+
+  async function deleteEvidenciaFile(evidencia) {
+    if (demoMode || !evidencia || !evidencia.path) return true;
+    const { error } = await supabaseClient.storage
+      .from('evidencias')
+      .remove([evidencia.path]);
+    if (error) {
+      console.warn('No se pudo eliminar archivo del bucket:', error.message);
+    }
+    return true;
+  }
+
   init();
 
   return {
@@ -381,6 +638,16 @@ window.GENIACARE_STORE = (function () {
     createRow,
     updateRow,
     deleteRow,
+    voidRow,
+    fetchCurrentProfile,
+    fetchAllProfiles,
+    updateProfileRole,
+    setDemoRole,
+    logAudit,
+    fetchAuditTrail,
+    uploadEvidencia,
+    getEvidenciaUrl,
+    deleteEvidenciaFile,
     fetchConfig,
     saveConfig,
     saveConfigKey,
