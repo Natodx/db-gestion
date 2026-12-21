@@ -1,0 +1,16 @@
+{
+  "name": "DB Gestión — Geniacare",
+  "short_name": "DB Gestión",
+  "description": "Suite de Control, Calidad, Ambiente y Trazabilidad de Damalys Briceño",
+  "start_url": "../index.html",
+  "display": "standalone",
+  "background_color": "#FBF9FE",
+  "theme_color": "#5B2C91",
+  "icons": [
+    {
+      "src": "./icons/favicon.svg",
+      "sizes": "any",
+      "type": "image/svg+xml"
+    }
+  ]
+}
