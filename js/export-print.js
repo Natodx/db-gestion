@@ -17,8 +17,8 @@ window.GENIACARE_EXPORT = (function () {
 
   function buildPrintLogoHtml(logoUrl) {
     const cleanUrl = (logoUrl || '').trim();
-    const imgSrc = cleanUrl || './assets/brand/db-gestion-logo-horizontal.svg';
-    return `<img src="${D.escapeHtml(imgSrc)}" alt="DB Gestión" style="height:40px;width:auto;max-width:200px;object-fit:contain;" onerror="this.src='./assets/brand/db-gestion-logo-horizontal.svg'" />`;
+    const imgSrc = cleanUrl || './assets/brand/db-gestion-logo-horizontal.png';
+    return `<img src="${D.escapeHtml(imgSrc)}" alt="DB Gestión" style="height:40px;width:auto;max-width:200px;object-fit:contain;" onerror="this.src='./assets/brand/db-gestion-logo-horizontal.png'" />`;
   }
 
   function triggerPrint(orientation, htmlContent) {

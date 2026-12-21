@@ -32,14 +32,14 @@ window.GENIACARE_UI = (function () {
   function renderLogo(containerEl, logoUrl, compact, subtitleText) {
     if (!containerEl) return;
     const cleanUrl = (logoUrl || '').trim();
-    const imgSrc = cleanUrl || './assets/brand/db-gestion-logo-horizontal.svg';
+    const imgSrc = cleanUrl || './assets/brand/db-gestion-logo-horizontal.png';
     const imgCls = compact ? 'h-10 sm:h-11 w-auto object-contain' : 'h-14 w-auto object-contain';
 
     if (!compact) {
       containerEl.innerHTML = `
         <div class="flex flex-col items-center">
           <img src="${D.escapeHtml(imgSrc)}" alt="DB Gestión" class="${imgCls}"
-               onerror="this.src='./assets/brand/db-gestion-logo-horizontal.svg'" />
+               onerror="this.src='./assets/brand/db-gestion-logo-horizontal.png'" />
         </div>`;
       return;
     }
@@ -48,7 +48,7 @@ window.GENIACARE_UI = (function () {
     containerEl.innerHTML = `
       <div class="flex items-center gap-3">
         <img src="${D.escapeHtml(imgSrc)}" alt="DB Gestión" class="${imgCls}"
-             onerror="this.src='./assets/brand/db-gestion-logo-horizontal.svg'" />
+             onerror="this.src='./assets/brand/db-gestion-logo-horizontal.png'" />
         ${subtitle}
       </div>`;
   }
