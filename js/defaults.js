@@ -96,7 +96,8 @@ window.GENIACARE_DEFAULTS = (function () {
     ],
     unidades: ['Cajas', 'Unidades', 'Docenas', 'Paquetes'],
     branding: {
-      logoUrl: ''
+      logoUrl: '',
+      companyName: ''
     },
     comite_gobernanza: COMITE_GOBERNANZA_DEFAULT,
     control_documental: CONTROL_DOCUMENTAL_DEFAULT

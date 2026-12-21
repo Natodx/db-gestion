@@ -89,7 +89,7 @@ window.GENIACARE_EXPORT = (function () {
         <div class="print-header-bar">
           ${buildPrintLogoHtml(logoUrl)}
           <div style="text-align:center;">
-            <div style="font-size:13px;font-weight:800;color:#5B2C91;">DB RECLAMOS · GENIACARE</div>
+            <div style="font-size:13px;font-weight:800;color:#5B2C91;">DB GESTIÓN · CONTROL DE RECLAMOS</div>
             <div style="font-size:11px;font-weight:700;color:#1E1B2E;">REPORTE DE RECLAMO ${D.escapeHtml(reclamo.id_caso)}${reclamo.anulado ? ' [ANULADO]' : ''}</div>
           </div>
           ${buildDocControlHeaderHtml(docControl, responsable, ahora)}
@@ -135,7 +135,7 @@ window.GENIACARE_EXPORT = (function () {
             <span class="print-field-value">${D.escapeHtml(reclamo.cliente_contacto || '—')}</span>
           </div>
           <div class="print-field">
-            <span class="print-field-label">Producto Geniacare</span>
+            <span class="print-field-label">Producto</span>
             <span class="print-field-value">${D.escapeHtml(reclamo.producto)}</span>
           </div>
           <div class="print-field">
@@ -198,6 +198,9 @@ window.GENIACARE_EXPORT = (function () {
             <span>____ / ____ / ________</span>
           </div>
         </div>
+        <div style="margin-top:12px;text-align:center;font-size:8px;color:#5F5B71;">
+          &copy; 2026 DB Gestión — Damalys Briceño. Todos los derechos reservados.
+        </div>
       </div>
     `;
 
@@ -227,7 +230,7 @@ window.GENIACARE_EXPORT = (function () {
       ];
     });
     printTableReport({
-      moduleTitle: 'DB RECLAMOS · MATRIZ DE GESTIÓN DE RECLAMOS',
+      moduleTitle: 'DB GESTIÓN · MATRIZ DE GESTIÓN DE RECLAMOS',
       subtitle: `Filtros: ${filterSummary || 'Todos los casos'} | Total: ${rows.length}`,
       columns,
       rows,
@@ -287,6 +290,9 @@ window.GENIACARE_EXPORT = (function () {
             <span>${D.escapeHtml(ahora)}</span>
           </div>
         </div>
+        <div style="margin-top:12px;text-align:center;font-size:8px;color:#5F5B71;">
+          &copy; 2026 DB Gestión — Damalys Briceño. Todos los derechos reservados.
+        </div>
       </div>
     `;
 
@@ -343,14 +349,14 @@ window.GENIACARE_EXPORT = (function () {
       r.notas_internas || '',
       r.resolucion_final || ''
     ]);
-    exportGenericCSV({ filenamePrefix: 'DB_Reclamos_Geniacare', headers, rows });
+    exportGenericCSV({ filenamePrefix: 'DB_Gestion_Reclamos', headers, rows });
   }
 
   async function copyResumenTexto(reclamo) {
     if (!reclamo) return false;
     const dias = D.calcDiasAbiertos(reclamo.fecha_ingreso, reclamo.estado, reclamo.updated_at);
     const texto = [
-      `*DB RECLAMOS · GENIACARE - CASO ${reclamo.id_caso}*`,
+      `*DB GESTIÓN · CASO ${reclamo.id_caso}*`,
       `• *Cliente:* ${reclamo.cliente_nombre}${reclamo.cliente_contacto ? ` (${reclamo.cliente_contacto})` : ''}`,
       `• *Producto:* ${reclamo.producto} | *Lote:* ${reclamo.numero_lote}`,
       `• *Cantidad afectada:* ${reclamo.cantidad_afectada || 'No especificada'}`,

@@ -536,17 +536,21 @@ window.GENIACARE_UI = (function () {
     const modal = document.getElementById('config-modal');
     const body = document.getElementById('config-lists-container');
     const logoInput = document.getElementById('cfg-logo-url');
+    const companyInput = document.getElementById('cfg-company-name');
     const resetDemoBtn = document.getElementById('btn-reset-demo');
 
     if (logoInput) {
       logoInput.value = (draftConfig.branding && draftConfig.branding.logoUrl) || '';
+    }
+    if (companyInput) {
+      companyInput.value = (draftConfig.branding && draftConfig.branding.companyName) || '';
     }
     if (resetDemoBtn) {
       resetDemoBtn.classList.toggle('hidden', !isDemoMode);
     }
 
     const sections = [
-      { key: 'productos', label: 'Productos Geniacare' },
+      { key: 'productos', label: 'Catálogo de Productos' },
       { key: 'canales', label: 'Canales de Ingreso' },
       { key: 'categorias', label: 'Categorías de Reclamo' },
       { key: 'resoluciones', label: 'Tipos de Resolución Final' },
