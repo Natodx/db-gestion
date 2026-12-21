@@ -1,5 +1,5 @@
 /**
- * Impresión oficial (Ficha del Reclamo y Matriz Actual), exportación CSV y copiado.
+ * Impresión oficial (DB Gestión - Sección 7 Manual de Marca), exportación CSV y copiado.
  */
 window.GENIACARE_EXPORT = (function () {
   const D = window.GENIACARE_DEFAULTS;
@@ -19,14 +19,15 @@ window.GENIACARE_EXPORT = (function () {
     const cleanUrl = (logoUrl || '').trim();
     const fallbackSvg = `
       <div style="display:flex;align-items:center;gap:10px;">
-        <svg width="34" height="34" viewBox="0 0 36 36" fill="none" xmlns="http://www.w3.org/2000/svg">
-          <rect width="36" height="36" rx="8" fill="#0B4F8A"/>
-          <path d="M18 8V28M8 18H28" stroke="#FFFFFF" stroke-width="3.2" stroke-linecap="round"/>
-          <circle cx="27" cy="9" r="3.5" fill="#0D9488"/>
+        <svg width="36" height="36" viewBox="0 0 64 64" fill="none" xmlns="http://www.w3.org/2000/svg">
+          <path d="M10 10H26C35 10 41 16 41 25C41 34 35 40 26 40H10V10Z" stroke="#5B2C91" stroke-width="5.5" stroke-linejoin="round"/>
+          <path d="M28 24H44C51 24 55 28 55 34C55 38 52 41 48 42C53 43 56 46 56 51C56 56 51 59 44 59H28V24Z" stroke="#5B2C91" stroke-width="5.5" stroke-linejoin="round"/>
+          <path d="M17 31L26 40L52 14" stroke="#8E54E9" stroke-width="5.2" stroke-linecap="round" stroke-linejoin="round"/>
+          <path d="M44 14H52V22" stroke="#8E54E9" stroke-width="4.5" stroke-linecap="round" stroke-linejoin="round"/>
         </svg>
         <div>
-          <div style="font-size:18px;font-weight:800;color:#0B4F8A;letter-spacing:-0.02em;line-height:1;">GENIACARE</div>
-          <div style="font-size:9.5px;color:#0D9488;font-weight:600;">Insumos Médicos y Soluciones en Salud</div>
+          <div style="font-size:17px;font-weight:800;color:#1E1B2E;letter-spacing:-0.02em;line-height:1;">DB <span style="font-weight:500;color:#5B2C91;">GESTIÓN</span></div>
+          <div style="font-size:8.5px;color:#5F5B71;font-weight:600;letter-spacing:0.12em;">CONTROL · CALIDAD · AMBIENTE</div>
         </div>
       </div>`;
 
@@ -34,7 +35,7 @@ window.GENIACARE_EXPORT = (function () {
 
     return `
       <div style="display:flex;align-items:center;gap:10px;">
-        <img src="${D.escapeHtml(cleanUrl)}" alt="Geniacare" style="height:36px;max-width:160px;object-fit:contain;"
+        <img src="${D.escapeHtml(cleanUrl)}" alt="DB Gestión" style="height:36px;max-width:160px;object-fit:contain;"
              onerror="this.style.display='none';this.nextElementSibling.style.display='flex';" />
         <div style="display:none;align-items:center;gap:10px;">${fallbackSvg}</div>
       </div>`;
@@ -78,10 +79,13 @@ window.GENIACARE_EXPORT = (function () {
       <div class="print-ficha-doc">
         <div class="print-header-bar">
           ${buildPrintLogoHtml(logoUrl)}
+          <div style="text-align:center;">
+            <div style="font-size:13px;font-weight:800;color:#5B2C91;">DB RECLAMOS · GENIACARE</div>
+            <div style="font-size:11px;font-weight:700;color:#1E1B2E;">REPORTE DE RECLAMO ${D.escapeHtml(reclamo.id_caso)}</div>
+          </div>
           <div style="text-align:right;">
-            <div style="font-size:15px;font-weight:800;color:#0B4F8A;">REPORTE DE RECLAMO</div>
-            <div style="font-size:11px;font-weight:700;color:#0f172a;">Caso: ${D.escapeHtml(reclamo.id_caso)}</div>
-            <div style="font-size:9px;color:#64748b;">Generado: ${D.escapeHtml(ahora)}</div>
+            <div style="font-size:9px;color:#5F5B71;">Emitido: ${D.escapeHtml(ahora)}</div>
+            <div style="font-size:9px;color:#5F5B71;">Resp.: ${D.escapeHtml(responsable || 'Damalys Briceño')}</div>
           </div>
         </div>
 
@@ -171,6 +175,39 @@ window.GENIACARE_EXPORT = (function () {
   }
 
   function printMatrizActual(reclamos, filterSummary, responsable, logoUrl) {
+    const columns = [
+      'ID Caso', 'Ingreso', 'Límite SLA', 'Cliente', 'Producto',
+      'Lote', 'Cantidad', 'Categoría', 'Prioridad', 'Estado', 'Días', 'Resolución'
+    ];
+    const rows = (reclamos || []).map((r) => {
+      const dias = D.calcDiasAbiertos(r.fecha_ingreso, r.estado, r.updated_at);
+      return [
+        r.id_caso,
+        D.formatDate(r.fecha_ingreso),
+        D.formatDate(r.fecha_limite),
+        r.cliente_nombre,
+        r.producto,
+        r.numero_lote,
+        r.cantidad_afectada || '—',
+        r.categoria,
+        r.prioridad,
+        r.estado,
+        `${dias}d`,
+        r.resolucion_final || 'Pendiente'
+      ];
+    });
+    printTableReport({
+      moduleTitle: 'DB RECLAMOS · MATRIZ DE GESTIÓN DE RECLAMOS',
+      subtitle: `Filtros: ${filterSummary || 'Todos los casos'} | Total: ${rows.length}`,
+      columns,
+      rows,
+      responsable,
+      logoUrl,
+      orientation: 'landscape'
+    });
+  }
+
+  function printTableReport({ moduleTitle, subtitle, columns, rows, responsable, logoUrl, orientation }) {
     const ahora = new Date().toLocaleString('es-VE', {
       day: '2-digit',
       month: '2-digit',
@@ -179,64 +216,53 @@ window.GENIACARE_EXPORT = (function () {
       minute: '2-digit'
     });
 
-    const rowsHtml = (reclamos || [])
-      .map((r) => {
-        const dias = D.calcDiasAbiertos(r.fecha_ingreso, r.estado, r.updated_at);
-        return `
-          <tr>
-            <td style="font-weight:700;white-space:nowrap;">${D.escapeHtml(r.id_caso)}</td>
-            <td style="white-space:nowrap;">${D.escapeHtml(D.formatDate(r.fecha_ingreso))}</td>
-            <td style="white-space:nowrap;">${D.escapeHtml(D.formatDate(r.fecha_limite))}</td>
-            <td>${D.escapeHtml(r.cliente_nombre)}</td>
-            <td>${D.escapeHtml(r.producto)}</td>
-            <td style="font-weight:600;white-space:nowrap;">${D.escapeHtml(r.numero_lote)}</td>
-            <td>${D.escapeHtml(r.cantidad_afectada || '—')}</td>
-            <td>${D.escapeHtml(r.categoria)}</td>
-            <td>${D.escapeHtml(r.prioridad)}</td>
-            <td>${D.escapeHtml(r.estado)}</td>
-            <td style="text-align:center;">${dias}d</td>
-            <td>${D.escapeHtml(r.resolucion_final || 'Pendiente')}</td>
-          </tr>
-        `;
-      })
-      .join('');
+    const thHtml = (columns || []).map((c) => `<th>${D.escapeHtml(c)}</th>`).join('');
+    const bodyHtml = (rows || []).length
+      ? rows
+          .map(
+            (row) =>
+              `<tr>${row.map((cell) => `<td>${D.escapeHtml(cell === null || cell === undefined || cell === '' ? '—' : cell)}</td>`).join('')}</tr>`
+          )
+          .join('')
+      : `<tr><td colspan="${columns.length}" style="text-align:center;padding:14px;">Sin registros para mostrar.</td></tr>`;
 
     const html = `
       <div>
         <div class="print-header-bar">
           ${buildPrintLogoHtml(logoUrl)}
+          <div style="text-align:center;">
+            <div style="font-size:13px;font-weight:800;color:#5B2C91;">${D.escapeHtml(moduleTitle)}</div>
+            <div style="font-size:9.5px;color:#5F5B71;">${D.escapeHtml(subtitle || '')}</div>
+          </div>
           <div style="text-align:right;">
-            <div style="font-size:14px;font-weight:800;color:#0B4F8A;">MATRIZ DE GESTIÓN DE RECLAMOS</div>
-            <div style="font-size:9.5px;color:#334155;">Responsable: ${D.escapeHtml(responsable || 'Damalys Briceño')} &bull; Total registros: ${(reclamos || []).length}</div>
-            <div style="font-size:9px;color:#64748b;">Impreso: ${D.escapeHtml(ahora)} &bull; Filtros: ${D.escapeHtml(filterSummary || 'Todos')}</div>
+            <div style="font-size:9.5px;color:#1E1B2E;font-weight:600;">Resp.: ${D.escapeHtml(responsable || 'Damalys Briceño')}</div>
+            <div style="font-size:9px;color:#5F5B71;">Emitido: ${D.escapeHtml(ahora)}</div>
           </div>
         </div>
 
         <table class="print-matriz-table">
-          <thead>
-            <tr>
-              <th>ID Caso</th>
-              <th>Ingreso</th>
-              <th>Límite SLA</th>
-              <th>Cliente</th>
-              <th>Producto</th>
-              <th>Lote</th>
-              <th>Cantidad</th>
-              <th>Categoría</th>
-              <th>Prioridad</th>
-              <th>Estado</th>
-              <th>Días</th>
-              <th>Resolución</th>
-            </tr>
-          </thead>
-          <tbody>
-            ${rowsHtml || '<tr><td colspan="12" style="text-align:center;padding:14px;">No hay reclamos para mostrar con los filtros actuales.</td></tr>'}
-          </tbody>
+          <thead><tr>${thHtml}</tr></thead>
+          <tbody>${bodyHtml}</tbody>
         </table>
+
+        <div class="print-signatures" style="margin-top:26px;">
+          <div class="print-sig-line">
+            <strong>Elaborado / Revisado por</strong><br/>
+            <span>${D.escapeHtml(responsable || 'Damalys Briceño')}</span>
+          </div>
+          <div class="print-sig-line">
+            <strong>Dirección de Operaciones / Calidad</strong><br/>
+            <span>Firma y Sello</span>
+          </div>
+          <div class="print-sig-line">
+            <strong>Fecha de Emisión</strong><br/>
+            <span>${D.escapeHtml(ahora)}</span>
+          </div>
+        </div>
       </div>
     `;
 
-    triggerPrint('landscape', html);
+    triggerPrint(orientation || 'landscape', html);
   }
 
   function csvCell(value) {
@@ -244,49 +270,9 @@ window.GENIACARE_EXPORT = (function () {
     return `"${str.replace(/"/g, '""')}"`;
   }
 
-  function exportCSV(reclamos) {
-    const headers = [
-      'ID Caso',
-      'Fecha Ingreso',
-      'Fecha Limite SLA',
-      'Dias Abiertos',
-      'Cliente',
-      'Contacto Cliente',
-      'Canal Ingreso',
-      'Producto',
-      'Numero Lote',
-      'Vencimiento Lote',
-      'Cantidad Afectada',
-      'Categoria',
-      'Prioridad',
-      'Estado',
-      'Descripcion Reclamo',
-      'Notas Internas',
-      'Resolucion Final'
-    ];
-
+  function exportGenericCSV({ filenamePrefix, headers, rows }) {
     const lines = [headers.map(csvCell).join(',')];
-    (reclamos || []).forEach((r) => {
-      const dias = D.calcDiasAbiertos(r.fecha_ingreso, r.estado, r.updated_at);
-      const row = [
-        r.id_caso,
-        D.formatDateTime(r.fecha_ingreso),
-        D.formatDate(r.fecha_limite),
-        dias,
-        r.cliente_nombre,
-        r.cliente_contacto || '',
-        r.canal_ingreso,
-        r.producto,
-        r.numero_lote,
-        D.formatDate(r.fecha_vencimiento_lote),
-        r.cantidad_afectada || '',
-        r.categoria,
-        r.prioridad,
-        r.estado,
-        r.descripcion_reclamo || '',
-        r.notas_internas || '',
-        r.resolucion_final || ''
-      ];
+    (rows || []).forEach((row) => {
       lines.push(row.map(csvCell).join(','));
     });
 
@@ -296,18 +282,47 @@ window.GENIACARE_EXPORT = (function () {
     const link = document.createElement('a');
     const today = new Date().toISOString().slice(0, 10);
     link.href = url;
-    link.download = `Geniacare_Reclamos_${today}.csv`;
+    link.download = `${filenamePrefix || 'DB_Gestion'}_${today}.csv`;
     document.body.appendChild(link);
     link.click();
     document.body.removeChild(link);
     URL.revokeObjectURL(url);
   }
 
+  function exportCSV(reclamos) {
+    const headers = [
+      'ID Caso', 'Fecha Ingreso', 'Fecha Limite SLA', 'Dias Abiertos', 'Cliente',
+      'Contacto Cliente', 'Canal Ingreso', 'Producto', 'Numero Lote',
+      'Vencimiento Lote', 'Cantidad Afectada', 'Categoria', 'Prioridad',
+      'Estado', 'Descripcion Reclamo', 'Notas Internas', 'Resolucion Final'
+    ];
+    const rows = (reclamos || []).map((r) => [
+      r.id_caso,
+      D.formatDateTime(r.fecha_ingreso),
+      D.formatDate(r.fecha_limite),
+      D.calcDiasAbiertos(r.fecha_ingreso, r.estado, r.updated_at),
+      r.cliente_nombre,
+      r.cliente_contacto || '',
+      r.canal_ingreso,
+      r.producto,
+      r.numero_lote,
+      D.formatDate(r.fecha_vencimiento_lote),
+      r.cantidad_afectada || '',
+      r.categoria,
+      r.prioridad,
+      r.estado,
+      r.descripcion_reclamo || '',
+      r.notas_internas || '',
+      r.resolucion_final || ''
+    ]);
+    exportGenericCSV({ filenamePrefix: 'DB_Reclamos_Geniacare', headers, rows });
+  }
+
   async function copyResumenTexto(reclamo) {
     if (!reclamo) return false;
     const dias = D.calcDiasAbiertos(reclamo.fecha_ingreso, reclamo.estado, reclamo.updated_at);
     const texto = [
-      `*GENIACARE - RESUMEN DE RECLAMO ${reclamo.id_caso}*`,
+      `*DB RECLAMOS · GENIACARE - CASO ${reclamo.id_caso}*`,
       `• *Cliente:* ${reclamo.cliente_nombre}${reclamo.cliente_contacto ? ` (${reclamo.cliente_contacto})` : ''}`,
       `• *Producto:* ${reclamo.producto} | *Lote:* ${reclamo.numero_lote}`,
       `• *Cantidad afectada:* ${reclamo.cantidad_afectada || 'No especificada'}`,
@@ -346,6 +361,8 @@ window.GENIACARE_EXPORT = (function () {
   return {
     printFichaReclamo,
     printMatrizActual,
+    printTableReport,
+    exportGenericCSV,
     exportCSV,
     copyResumenTexto
   };
